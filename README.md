@@ -24,7 +24,7 @@ Original idea and code by grasmann, update, partial rewrite and new functionalit
  
 ### Placements to do: (second pass needed once everything's done)
 
-(new carneval-cosmeticvs not yet implemented)
+(new carneval-cosmetics not yet implemented)
 - Saltzpyre
 - [x] Witch Hunter Captain
 - [x] Bounty Hunter
