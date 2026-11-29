@@ -16,9 +16,12 @@ Original idea and code by grasmann, update, partial rewrite and new functionalit
 - [x] Implement same weapon handling for slayer, grailknight, warrior-priest(?)
 - [ ] Implement handling for javelins (visible right-hand-/ammo-unit)
 - [ ] Do repass of previously completed for new skins
+- [ ] Fix gloing illusions always showing standard blue when unwielded
 
  
 ### Placements to do: (second pass needed once everything's done)
+
+(new carneval-cosmeticvs not yet implemented)
 - Saltzpyre
 - [x] Witch Hunter Captain
 - [x] Bounty Hunter
@@ -44,3 +47,5 @@ Original idea and code by grasmann, update, partial rewrite and new functionalit
 - [ ] Pyromancer
 - [ ] Unchained
 - [ ] Necromancer (Hypetrain wooh, yeah...)   
+
+- final second pass
