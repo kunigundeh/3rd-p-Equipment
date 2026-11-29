@@ -19,7 +19,7 @@ Original idea and code by grasmann, update, partial rewrite and new functionalit
 
 ### Bug-Tracker:
 - [ ] Fix gloing illusions always showing standard blue when unwielded
-- [ ] host sees both client weapons permanently after first weapon swap. On joining or after changing weapons in the inv it shows correctly until wielding is changed for the first time.
+- [ ] Multiplayer-lobby: players see both other players' weapons permanently after first wielding-switch. Works fine upon joining or hero-change.
 
  
 ### Placements to do: (second pass needed once everything's done)
