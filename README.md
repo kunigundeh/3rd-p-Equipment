@@ -16,7 +16,10 @@ Original idea and code by grasmann, update, partial rewrite and new functionalit
 - [x] Implement same weapon handling for slayer, grailknight, warrior-priest(?)
 - [ ] Implement handling for javelins (visible right-hand-/ammo-unit)
 - [ ] Do repass of previously completed for new skins
+
+### Bug-Tracker:
 - [ ] Fix gloing illusions always showing standard blue when unwielded
+- [ ] host sees both client weapons permanently after first weapon swap. On joining or after changing weapons in the inv it shows correctly until wielding is changed for the first time.
 
  
 ### Placements to do: (second pass needed once everything's done)
