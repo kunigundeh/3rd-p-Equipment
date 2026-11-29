@@ -48,4 +48,4 @@ Original idea and code by grasmann, update, partial rewrite and new functionalit
 - [ ] Unchained
 - [ ] Necromancer (Hypetrain wooh, yeah...)   
 
-- final second pass
+- [ ] final second pass
