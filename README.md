@@ -18,7 +18,7 @@ Original idea and code by grasmann, update, partial rewrite and new functionalit
 - [ ] Do repass of previously completed for new skins
 
 ### Bug-Tracker:
-- [ ] Fix glowing illusions always showing standard blue when unwielded
+- [ ] Glowing illusions always showing standard blue when unwielded
 - [ ] Multiplayer-lobby: players see both other players' weapons permanently after first wielding-switch. Works fine upon joining or hero-change.
 
  
