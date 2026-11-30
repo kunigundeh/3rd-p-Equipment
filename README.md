@@ -19,7 +19,8 @@ Original idea and code by grasmann, update, partial rewrite and new functionalit
 
 ### Bug-Tracker:
 - [ ] Glowing illusions always showing standard blue when unwielded
-- [ ] Multiplayer-lobby: players see both other players' weapons permanently after first wielding-switch. Works fine upon joining or hero-change. (fixed in [visibility_fixes_test](/kunigundeh/3rd-p-Equipment/tree/visibility_fixes_test) )
+- [ ] Multiplayer-lobby: players see both other players' weapons permanently after first wielding-switch. Works fine upon joining or hero-change. (fixed in [visibility_fixes_test](https://github.com/kunigundeh/3rd-p-Equipment/tree/visibility_fixes_test)
+ )
 
 - [ ] Picking up a torch first only shows already shown weapon on back, on discarding the torch, it breaks 3rdp-display completely for other players in multiplayer. Self works fine again. Fix so both weapons are shwon while weilding torch, fix breaking remote visibility.
 
