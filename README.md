@@ -1,4 +1,4 @@
-# 3rd-p-Equipment
+# Third Person Equipment Redux
 Update and partial rewrite of grasman's [Third Person Equipment Mod](https://github.com/Vermintide-Mod-Framework/Grasmann-Mods/tree/master/third_person_equipment) for Vermintide 2.
 
 Description :
@@ -20,6 +20,7 @@ Original idea and code by grasmann, update, partial rewrite and new functionalit
 ### Bug-Tracker:
 - [ ] Glowing illusions always showing standard blue when unwielded
 - [ ] Multiplayer-lobby: players see both other players' weapons permanently after first wielding-switch. Works fine upon joining or hero-change.
+- [ ] Picking up a torch first only shows already shown weapon on back, on discarding the torch, it breaks 3rdp-display completely for other players in multiplayer. Self works fine again. Fix so both weapons are shwon while weilding torch, fix breaking remote visibility.
 
  
 ### Placements to do: (second pass needed once everything's done)
