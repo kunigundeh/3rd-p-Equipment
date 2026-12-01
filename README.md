@@ -15,6 +15,7 @@ Original idea and code by grasmann, update, partial rewrite and new functionalit
 - [x] Implement exception for dual-shield-visibility (grailknight, warrior-priest)
 - [x] Implement same weapon handling for slayer, grailknight, warrior-priest(?)
 - [ ] Implement handling for javelins (visible right-hand-/ammo-unit)
+- [ ] Implement support for Chaos Wastes-potions
 - [ ] Do repass of previously completed for new skins
 
 ### Bug-Tracker:
