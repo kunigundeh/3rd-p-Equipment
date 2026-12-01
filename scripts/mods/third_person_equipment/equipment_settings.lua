@@ -73,20 +73,21 @@ for cosmetic_name, cosmetic_data in pairs(Cosmetics) do
 end
 
 mod.trinket_lookup = {
-    trinket = "units/beings/player/generic_trophies/trophy_grey_wizards_token_01/trophy_grey_wizards_token_01",
-	trinket_01 = "units/beings/player/generic_trophies/trophy_grey_wizards_token_01/trophy_grey_wizards_token_01",
-	trinket_02 = "units/beings/player/generic_trophies/trophy_badge_of_good_portents/trophy_badge_of_good_portents_01",
-	trinket_03 = "units/beings/player/generic_trophies/trophy_ancestor_badge/trophy_ancestor_badge_01",
-	trinket_04 = "units/beings/player/generic_trophies/trophy_solland_sigil/trophy_solland_sigil_01",
-	trinket_05 = "units/beings/player/generic_trophies/trophy_achievement_gem/trophy_achievement_gem",
-	trinket_06 = "units/beings/player/generic_trophies/trophy_scroll_01/trophy_scroll_01",
-	trinket_07 = "units/beings/player/generic_trophies/trophy_fish/trophy_fish_t1",
-	trinket_08 = "units/beings/player/generic_trophies/trophy_fox_skull/trophy_fox_skull_01",
-	trinket_09 = "units/beings/player/generic_trophies/trophy_jar_of_grinded_teeth/trophy_jar_of_grinded_teeth_01",
-	trinket_10 = "units/beings/player/generic_trophies/trophy_key_of_morr/trophy_key_of_morr_01",
-	trinket_11 = "units/beings/player/generic_trophies/trophy_pouch_of_blessed_bullets/trophy_pouch_of_blessed_bullets_01",
+    trinket = "units/beings/player/generic_trophies/trophy_grey_wizards_token_01",
+	trinket_01 = "units/beings/player/generic_trophies/trophy_grey_wizards_token_01",
+	trinket_02 = "units/beings/player/generic_trophies/trophy_badge_of_good_portents_01",
+	trinket_03 = "units/beings/player/generic_trophies/trophy_karak_vlag_ancestral_badge_01",
+	trinket_04 = "units/beings/player/generic_trophies/trophy_solland_sigil_01",
+	trinket_05 = "units/beings/player/generic_trophies/trophy_achievement_gem",
+	trinket_06 = "units/beings/player/generic_trophies/trophy_scroll_01",
+	trinket_07 = "units/beings/player/generic_trophies/trophy_fish_t1", 
+	trinket_08 = "units/beings/player/generic_trophies/trophy_fox_skull_01",
+	trinket_09 = "units/beings/player/generic_trophies/trophy_jar_of_grinded_teeth_01", 
+	trinket_10 = "units/beings/player/generic_trophies/trophy_key_of_morr_01",
+	trinket_11 = "units/beings/player/generic_trophies/trophy_pouch_of_blessed_bullets_01",
 	trinket_12 = "",
 }
+
 
 mod.big_weapons = {
   "dr_drakegun",
