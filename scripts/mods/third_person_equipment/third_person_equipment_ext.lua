@@ -37,21 +37,6 @@ local check_for_excluded_units = function(weapon_skin_data, unit_name)
 	return new_unit_name
 end
 
---this table is used in the "set_equipment_visibility" method to help track when weapons of the same type (greatsword and greatsword) are both visible and to prevent them from being so
-local dupe_weapon_type_tracker = {}
-for _,item_data in pairs(ItemMasterList) do
-	local item_type = item_data.item_type
-	if item_type then
-		if item_data.left_hand_unit then
-			dupe_weapon_type_tracker[item_type.."left"] = false
-		end
-		if item_data.right_hand_unit then
-			dupe_weapon_type_tracker[item_type.."right"] = false
-		end
-		dupe_weapon_type_tracker[item_type] = false
-	end
-end
-
 local function radians_to_quaternion(theta, ro, phi)
     local c1 =  math.cos(theta/2)
     local c2 = math.cos(ro/2)
@@ -82,7 +67,7 @@ ThirdPersonEquipmentExtension.init = function(self, inventory_extension, data)
 		"catapulted", "dead", "grabbed_by_chaos_spawn", "grabbed_by_corruptor",
 		"grabbed_by_pack_master", "grabbed_by_tentacle", "in_hanging_cage", "in_vortex", "interacting",
 		"knocked_down", "leave_ledge_hanging_falling", "leave_ledge_hanging_pull_up", "ledge_hanging",
-		"overcharge_exploding", "overpowered", "pounced_down", "waiting_for_assisted_respawn", "emote"
+		"overcharge_exploding", "overpowered", "pounced_down", "waiting_for_assisted_respawn", -- "emote"
 	}
 	self.is_emoting = false
 	self.special_states_remote_only = {
@@ -168,38 +153,36 @@ ThirdPersonEquipmentExtension.get_animation_state = function(self)
 end
 
 ThirdPersonEquipmentExtension.wield = function(self, slot_name)
-    self.active_slot = slot_name
-    self:set_equipment_visibility()
-end
-
-ThirdPersonEquipmentExtension.set_weapon_visibility = function(self, unit, item_type, slot)
-	if dupe_weapon_type_tracker[item_type] then
-		dupe_weapon_type_tracker[item_type] = false
-	elseif dupe_weapon_type_tracker[item_type] == nil then
-		dupe_weapon_type_tracker[item_type] = true
-		Unit.set_unit_visibility(unit, true)
-	else
-		if self:is_special_state() or self.is_emoting then
-			Unit.set_unit_visibility(unit, true)
-			dupe_weapon_type_tracker[item_type] = true
-		else
-			Unit.set_unit_visibility(unit, slot ~= self.active_slot and self.show)
-			dupe_weapon_type_tracker[item_type] = (slot ~= self.active_slot and self.show)
-		end
+	if self.active_slot ~= slot_name then
+		self.active_slot = slot_name
+		self:set_equipment_visibility()
 	end
 end
 
-ThirdPersonEquipmentExtension.set_weapon_type_visibility = function(self, unit, slot_data, slot)
+ThirdPersonEquipmentExtension.set_weapon_visibility = function(self, unit, item_type, slot, visible_item_types, force_visible)
+	local visible = force_visible or (slot ~= self.active_slot and self.show)
+	if visible and item_type and visible_item_types[item_type] then
+		visible = false
+	end
+	if visible and item_type then
+		visible_item_types[item_type] = true
+	end
+	Unit.set_unit_visibility(unit, visible)
+end
+
+ThirdPersonEquipmentExtension.set_weapon_type_visibility = function(self, unit, slot_data, slot, visible_item_types, force_visible)
 	local item_type = Unit.get_data(unit, "third_person_equipment_type")
 
-	self:set_weapon_visibility(unit, item_type, slot)
+	self:set_weapon_visibility(unit, item_type, slot, visible_item_types, force_visible)
 end
 
 ThirdPersonEquipmentExtension.set_equipment_visibility = function(self)
+	local visible_item_types = {}
+	local force_visible = self:is_special_state() or self.is_emoting
 
 	for unit, slot in pairs(self.weapons) do
 		local slot_data = self.inventory_extension:get_slot_data(slot)
-		self:set_weapon_type_visibility(unit, slot_data, slot)
+		self:set_weapon_type_visibility(unit, slot_data, slot, visible_item_types, force_visible)
 	end
 
 	self:set_trinket_visibility(self.attached_trophies["trinket"])

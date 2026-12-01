@@ -143,24 +143,31 @@ end)
 --[[
     These two hooks allow control of emote/special state for a connected player's unit's tpe
 --]]
+local update_emote_state = function(tpe_ext, anim_event)
+	if type(anim_event) ~= "string" then
+		return
+	end
+
+	local is_emoting = tpe_ext.is_emoting
+	if string.find(anim_event, "pose") then
+		is_emoting = string.find(anim_event, "unarmed") ~= nil
+	end
+	if string.find(anim_event, "cancel") then
+		is_emoting = false
+	end
+
+	if tpe_ext.is_emoting ~= is_emoting then
+		tpe_ext.is_emoting = is_emoting
+		tpe_ext:set_equipment_visibility()
+	end
+end
 
 --for hosts
 mod:hook_safe(CharacterStateHelper, "play_animation_event", function(unit, anim_event)
 	local tpe_ext = mod.extensions[unit]
 	if tpe_ext then
-		if string.find(anim_event, "pose") then
-			if string.find(anim_event, "unarmed") then -- support armed emotes
-				tpe_ext.is_emoting = true
-			else
-				tpe_ext.is_emoting = false             -- catch transition armed/unarmed
-			end
-
-			if string.find(anim_event, "cancel") then
-				tpe_ext.is_emoting = false
-			end
-		end
+		update_emote_state(tpe_ext, anim_event)
 	end
-
 end)
 
 --for clients
@@ -170,17 +177,7 @@ mod:hook_safe(AnimationSystem, "rpc_anim_event", function(self, channel_id, anim
 	if unit then
 		local tpe_ext =  mod.extensions[unit]
 		if tpe_ext then
-			if string.find(event, "pose") then
-				if string.find(anim_event, "unarmed") then -- support armed emotes
-					tpe_ext.is_emoting = true
-				else
-					tpe_ext.is_emoting = false             -- catch transition armed/unarmed
-				end
-			end
-
-			if string.find(event, "cancel") then
-				tpe_ext.is_emoting = false
-			end
+			update_emote_state(tpe_ext, event)
 		end
 	end
 end)
