@@ -67,7 +67,7 @@ ThirdPersonEquipmentExtension.init = function(self, inventory_extension, data)
 		"catapulted", "dead", "grabbed_by_chaos_spawn", "grabbed_by_corruptor",
 		"grabbed_by_pack_master", "grabbed_by_tentacle", "in_hanging_cage", "in_vortex", "interacting",
 		"knocked_down", "leave_ledge_hanging_falling", "leave_ledge_hanging_pull_up", "ledge_hanging",
-		"overcharge_exploding", "overpowered", "pounced_down", "waiting_for_assisted_respawn", -- "emote"
+		"overcharge_exploding", "overpowered", "pounced_down", "waiting_for_assisted_respawn", "emote"
 	}
 	self.is_emoting = false
 	self.special_states_remote_only = {
@@ -304,6 +304,69 @@ ThirdPersonEquipmentExtension.offset_unit_by_mesh = function(self, unit, item_ty
 	end
 end
 
+ThirdPersonEquipmentExtension.update_unit_placement = function(self, unit)
+	local mesh_name = Unit.get_data(unit, "third_person_equipment_mesh_name")
+	local item_type = Unit.get_data(unit, "third_person_equipment_item_type")
+	local item_name = Unit.get_data(unit, "third_person_equipment_item_name")
+	local hand = Unit.get_data(unit, "third_person_equipment_hand")
+	local mesh_attach_data = mod.equipment[mesh_name]
+
+	if not mesh_attach_data then
+		return
+	end
+
+	local item_attach_data
+	if item_type == "healthkit" or item_type == "potion" or item_type == "grenade" then
+		item_attach_data = mesh_attach_data[item_name]
+	else
+		item_attach_data = mesh_attach_data[item_type]
+	end
+
+	if not item_attach_data then
+		return
+	end
+
+	local placement_data = item_attach_data[hand] or item_attach_data
+	local attachment_offset = placement_data.offset
+	local attachment_angle = placement_data.angle
+
+	if attachment_offset and attachment_angle then
+		local pos = Vector3(attachment_offset[1], attachment_offset[2], attachment_offset[3])
+		Unit.set_local_position(unit, 0, pos)
+
+		local rot = radians_to_quaternion(attachment_angle[1], attachment_angle[2], attachment_angle[3])
+		Unit.set_local_rotation(unit, 0, rot)
+
+		local scaling_data = placement_data.scale or item_attach_data.scale or item_name
+		self:apply_scaling(unit, scaling_data)
+	end
+end
+
+ThirdPersonEquipmentExtension.refresh_placements = function(self)
+	for unit in pairs(self.weapons) do
+		if Unit.alive(unit) then
+			self:update_unit_placement(unit)
+		end
+	end
+
+	local trinket_unit = self.attached_trophies["trinket"]
+	local mesh_name = self:get_player_mesh()
+	local trinket_data = mod.trinkets[mesh_name]
+
+	if Unit.alive(trinket_unit) and trinket_data then
+		local attachment_offset = trinket_data.offset
+		local attachment_angle = trinket_data.angle
+
+		if attachment_offset and attachment_angle then
+			local pos = Vector3(attachment_offset[1], attachment_offset[2], attachment_offset[3])
+			Unit.set_local_position(trinket_unit, 0, pos)
+
+			local rot = radians_to_quaternion(attachment_angle[1], attachment_angle[2], attachment_angle[3])
+			Unit.set_local_rotation(trinket_unit, 0, rot)
+		end
+	end
+end
+
 
 --[[
 	Methods Chief purpose is for supporting integration with Loremaster's Armoury mod.
@@ -410,7 +473,12 @@ end
 ThirdPersonEquipmentExtension.spawn = function(self, unit_name, attachment_node_tisch, hand, item_type, item_name, skin_name)
 
     local item_unit = Managers.state.unit_spawner:spawn_local_unit(unit_name)
+	local mesh_name = self:get_player_mesh()
 	Unit.set_data(item_unit, "third_person_equipment_type", item_type..hand)
+	Unit.set_data(item_unit, "third_person_equipment_mesh_name", mesh_name)
+	Unit.set_data(item_unit, "third_person_equipment_item_type", item_type)
+	Unit.set_data(item_unit, "third_person_equipment_item_name", item_name or "")
+	Unit.set_data(item_unit, "third_person_equipment_hand", hand)
 
 	-- Add to spawned units
     mod.spawned_units[item_unit] = item_unit

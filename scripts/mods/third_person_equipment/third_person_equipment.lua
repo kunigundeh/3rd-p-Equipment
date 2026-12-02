@@ -158,13 +158,11 @@ mod.reload_extensions = function(self, profile)
 	for _, extension in pairs(self.extensions) do
 		if not profile or extension.profile == profile then
 			local inventory_extension = ScriptUnit.extension(extension.unit, "inventory_system")
-			inventory_extension.tpe_extension:destroy()
-			inventory_extension.tpe_extension = ThirdPersonEquipmentExtension:new(inventory_extension)
-			inventory_extension.tpe_extension:add_all()
-			inventory_extension.tpe_extension:set_equipment_visibility()
+			extension.show_pickups = mod:get("setting_show_pickups")
+			extension:reload()
+			extension:set_equipment_visibility()
 
 			local active_slot = inventory_extension["_equipment"].wielded_slot
-			local inventory_extension = ScriptUnit.extension(extension.unit, "inventory_system")
 			local career_extension = ScriptUnit.extension(extension.unit, "career_system")
 				
 			local career_name = career_extension:career_name()

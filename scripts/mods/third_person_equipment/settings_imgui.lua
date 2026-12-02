@@ -470,7 +470,6 @@ function settings_menu.draw(self)
     
     Imgui.same_line()
     if Imgui.button("Reload") then
-        mod:delete_all_units()
         mod:reload_extensions()
         mod:echo("Reloaded")
     end
@@ -1367,14 +1366,13 @@ function settings_menu.draw(self)
     
     Imgui.separator()
     
-    --- hacky on update reloading ---
-    if _changed == true   then 
-        mod:delete_all_units()
-        mod:reload_extensions()
+    if _changed == true then
+        local extension = mod.extensions[self.player_unit]
+        if extension then
+            extension:refresh_placements()
+        end
         _changed = false
-        -- mod:echo("reload--------")
     end
-    ---
 
     Imgui.end_window()
 end
