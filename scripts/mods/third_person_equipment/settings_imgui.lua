@@ -460,9 +460,14 @@ function settings_menu.capture_input()
 end
 
 function settings_menu.draw(self)
-    
+
     Imgui.begin_window("Third Person Equipment - Settings")
     Imgui.spacing()
+
+    
+    mod.draw_preset_menu()
+
+    
 
     local _player_nodes = Unit.bones(self.player_unit)
     

@@ -42,13 +42,16 @@ local settings_menu = mod:dofile("scripts/mods/third_person_equipment/settings_i
 
 mod.settings_menu = settings_menu:new()
 
+mod:dofile("scripts/mods/third_person_equipment/preset_manager")
+
 function mod.open_imgui()
-	-- _is_open is some internal state to the UI class
-	if mod.settings_menu._is_open then
-		mod.settings_menu:close()
-	else
-		mod.settings_menu:open()
-	end
+
+    if mod.settings_menu._is_open then
+        mod.settings_menu:close()
+    else
+        mod.load_presets(false)
+        mod.settings_menu:open()
+    end
 end
 
 local mod = get_mod("third_person_equipment")
@@ -274,5 +277,13 @@ mod.on_unload = function(exit_game)
 	mod:delete_all_units()
 end
 
+--load preset-collection
+mod.on_game_state_changed = function(status, state)
 
+    if status == "enter" and state == "StateIngame" then
+
+        mod.load_presets(true)
+
+    end
+end
 
