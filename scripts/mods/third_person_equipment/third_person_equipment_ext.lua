@@ -436,7 +436,11 @@ ThirdPersonEquipmentExtension.add_item_to_slot = function(self, slot_name, item_
 			real_left_unit = skin_data.left_hand_unit_override[career_name] or skin_data.left_hand_unit
 		end
 		left_hand_unit_name = check_for_excluded_units(skin_data, real_left_unit)
-		right_hand_unit_name = check_for_excluded_units(skin_data, real_right_unit)
+		if item_type == "we_javelin" and excluded_units[real_right_unit] then
+			right_hand_unit_name = nil
+		else
+			right_hand_unit_name = check_for_excluded_units(skin_data, real_right_unit)
+		end
 	else
 		left_hand_unit_name = check_for_excluded_units(weapon_template, weapon_template.left_hand_unit)
 		right_hand_unit_name = check_for_excluded_units(weapon_template, weapon_template.right_hand_unit)
