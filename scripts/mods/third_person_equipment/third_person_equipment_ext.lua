@@ -58,7 +58,7 @@ ThirdPersonEquipmentExtension.init = function(self, inventory_extension, data)
 	self.show_pickups = mod:get("setting_show_pickups")
 	self.inventory_extension = inventory_extension
     self.unit = inventory_extension._unit
-    self.slots = {"slot_melee", "slot_ranged", "slot_healthkit", "slot_potion", "slot_grenade",}
+    self.slots = {"slot_melee", "slot_ranged", "slot_healthkit", "slot_potion", "slot_grenade", "slot_level_event"}
     self.active_slot = inventory_extension:equipment().wielded_slot or "slot_melee"
 	self.equipment = {}
 	self.show = false
@@ -194,7 +194,7 @@ ThirdPersonEquipmentExtension.get_weapon_skin_material_settings = function(self,
 
 	local material_settings = nil
 	if skin_data then
-		material_settings = skin_data.material_settings
+		material_settings = skin_data.material_settings_name
 	end
 
 	return material_settings
@@ -447,7 +447,7 @@ ThirdPersonEquipmentExtension.add_item_to_slot = function(self, slot_name, item_
 		local left_unit = self:spawn(left_hand_unit_name .. "_3p", left_attach_tisch, "left", item_type, item_name, skin_name)
 
 		if skin_data then
-			material_settings = skin_data.material_settings
+			material_settings = skin_data.material_settings_name
 		end
 
 		self:apply_skin_material_settings(left_unit, material_settings)
@@ -459,7 +459,7 @@ ThirdPersonEquipmentExtension.add_item_to_slot = function(self, slot_name, item_
 		right_unit =self:spawn(right_hand_unit_name .. "_3p", right_attach_tisch, "right", item_type, item_name, skin_name)
 
 		if skin_data then
-			material_settings = skin_data.material_settings
+			material_settings = skin_data.material_settings_name
 		end
 
 		self:apply_skin_material_settings(right_unit, material_settings)

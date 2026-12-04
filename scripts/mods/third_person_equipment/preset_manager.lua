@@ -19,7 +19,7 @@ local defaults = {
 }
 
 --------------------------------------------------
--- Persistent data
+-- Persistent placement data
 --------------------------------------------------
 
 local saved_data = {
