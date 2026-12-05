@@ -12,6 +12,7 @@ local mod = get_mod("third_person_equipment")
 mod:dofile("scripts/mods/third_person_equipment/hooks")
 mod:dofile("scripts/mods/third_person_equipment/third_person_equipment_ext")
 mod:dofile("scripts/mods/third_person_equipment/equipment_settings")
+mod:dofile("scripts/mods/third_person_equipment/preview_equipment")
 
 
 -- ##### ██████╗  █████╗ ████████╗ █████╗ #############################################################################
