@@ -13,30 +13,20 @@ mod:dofile("scripts/mods/third_person_equipment/hooks")
 mod:dofile("scripts/mods/third_person_equipment/third_person_equipment_ext")
 mod:dofile("scripts/mods/third_person_equipment/equipment_settings")
 mod:dofile("scripts/mods/third_person_equipment/preview_equipment")
-
-
--- ##### ██████╗  █████╗ ████████╗ █████╗ #############################################################################
--- ##### ██╔══██╗██╔══██╗╚══██╔══╝██╔══██╗ ############################################################################
--- ##### ██║  ██║███████║   ██║   ███████║ ############################################################################
--- ##### ██║  ██║██╔══██║   ██║   ██╔══██║ ############################################################################
--- ##### ██████╔╝██║  ██║   ██║   ██║  ██║ ############################################################################
--- ##### ╚═════╝ ╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝ ############################################################################
+mod:dofile("scripts/mods/third_person_equipment/preset_manager")
+mod:dofile("scripts/mods/third_person_equipment/file_export")
 
 mod.extensions = {}
 mod.spawned_units = mod:persistent_table("spawned_units", {})
 
 --tables used as queues for the mod to use to bypass funky exectuion order of 
 --various inventory extensions on clients/host/bots
+
 mod.tpe_unit_init_queue = {}
 mod.tpe_init_w_trinket = {}
 mod.tpe_player_init_queue = {}
 
--- ##### ███████╗██╗   ██╗███╗   ██╗ ██████╗████████╗██╗ ██████╗ ███╗   ██╗███████╗ ###################################
--- ##### ██╔════╝██║   ██║████╗  ██║██╔════╝╚══██╔══╝██║██╔═══██╗████╗  ██║██╔════╝ ###################################
--- ##### █████╗  ██║   ██║██╔██╗ ██║██║        ██║   ██║██║   ██║██╔██╗ ██║███████╗ ###################################
--- ##### ██╔══╝  ██║   ██║██║╚██╗██║██║        ██║   ██║██║   ██║██║╚██╗██║╚════██║ ###################################
--- ##### ██║     ╚██████╔╝██║ ╚████║╚██████╗   ██║   ██║╚██████╔╝██║ ╚████║███████║ ###################################
--- ##### ╚═╝      ╚═════╝ ╚═╝  ╚═══╝ ╚═════╝   ╚═╝   ╚═╝ ╚═════╝ ╚═╝  ╚═══╝╚══════╝ ###################################
+local camera_locked = false
 
 --  ImGUI Menu
 local settings_menu = mod:dofile("scripts/mods/third_person_equipment/settings_imgui")
@@ -101,19 +91,20 @@ function mod.update()
 	end
 end
 
-function mod.toggle_camera_lock()
-	local locked = _locked
-	if locked == true then
-        Managers.input:device_unblock_all_services("mouse")
-		_locked = false
-		mod:echo("cam unlocked")
-    else
-    
-        Managers.input:block_device_except_service(nil, "mouse", 1)
-		_locked = true
+function mod.set_camera_lock(locked)
+	camera_locked = locked == true
+
+	if camera_locked then
+		Managers.input:block_device_except_service(nil, "mouse", 1)
 		mod:echo("cam locked")
-        
-    end
+	else
+		Managers.input:device_unblock_all_services("mouse")
+		mod:echo("cam unlocked")
+	end
+end
+
+function mod.toggle_camera_lock()
+	mod.set_camera_lock(not camera_locked)
 end
 
 --[[

@@ -21,6 +21,20 @@ local excluded_slots_choice = {
 	slot_grenade = true,
 }
 
+local function is_engineer_minigun_slot(slot_name, slot_data)
+	if slot_name ~= "slot_career_skill_weapon" then
+		return false
+	end
+
+	local item_data = slot_data and slot_data.item_data
+	local item_type = item_data and item_data.item_type
+
+	return item_type == "bardin_engineer_career_skill_weapon"
+		or item_type == "bardin_engineer_career_skill_weapon_heavy"
+end
+
+mod.is_engineer_minigun_slot = is_engineer_minigun_slot
+
 --used to check for units that are excluded and replace them with hopefully visibel ones
 --for example throwing axes' right_hand_unit vs ammo_unit
 local excluded_units = {
@@ -83,6 +97,7 @@ ThirdPersonEquipmentExtension.init = function(self, inventory_extension, data)
 
 	self.world = Managers.world:world("level_world")
 	self.weapons = {}
+	self.career_skill_weapon_item_type = nil
 
 	self.items_with_preset_scale = {
 		wpn_side_objective_tome_01 = 0.67,
@@ -118,6 +133,24 @@ ThirdPersonEquipmentExtension.update = function(self)
 			self:set_equipment_visibility()
 		end
 	end
+end
+
+ThirdPersonEquipmentExtension.refresh_career_skill_weapon = function(self)
+	local slot_name = "slot_career_skill_weapon"
+	local slot_data = self.inventory_extension:get_slot_data(slot_name)
+
+	if not is_engineer_minigun_slot(slot_name, slot_data) then
+		return
+	end
+
+	local item_type = slot_data.item_data.item_type
+	if item_type == self.career_skill_weapon_item_type then
+		return
+	end
+
+	self:clear_slot(slot_name)
+	self:add(slot_name, slot_data)
+	self.career_skill_weapon_item_type = item_type
 end
 
 --[[
@@ -510,17 +543,20 @@ end
 
 ThirdPersonEquipmentExtension.add_all = function(self)
     for slot_name, slot in pairs(self.inventory_extension:equipment().slots) do
-		if self.show_pickups == true then
-			if not excluded_slots[slot_name] then
-				self:clear_slot(slot_name)
-				self:add(slot_name, slot)
-				mod:echo(slot_name)
+		local excluded = excluded_slots[slot_name]
+		if self.show_pickups ~= true then
+			excluded = excluded_slots_choice[slot_name]
+		end
+
+		if not excluded or is_engineer_minigun_slot(slot_name, slot) then
+			self:clear_slot(slot_name)
+			self:add(slot_name, slot)
+			if is_engineer_minigun_slot(slot_name, slot) then
+				self.career_skill_weapon_item_type = slot.item_data.item_type
 			end
-		else
-			if not excluded_slots_choice[slot_name] then
-				self:clear_slot(slot_name)
-				self:add(slot_name, slot)
-				mod:echo(slot_name)
+			mod:echo(slot_name)
+
+			if self.show_pickups ~= true then
 				mod:echo("pickups not shown")
 			end
 		end

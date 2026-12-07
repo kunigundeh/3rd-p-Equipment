@@ -10,6 +10,7 @@ _node_melee_r = 1
 _node_melee_l = 1
 _node_ranged_r = 1
 _node_ranged_l = 1 
+_node_career_skill_r = 1
 _node_health_r = 1
 _node_health_l = 1
 _node_potion_r = 1
@@ -30,6 +31,46 @@ local function lookup(t, ...)
     end
     --mod:echo("lookup return t ")
     return t
+end
+
+local function ensure_career_skill_placement(mesh_name, item_type)
+    local mesh_data = mod.equipment[mesh_name]
+    if not mesh_data then
+        mesh_data = {}
+        mod.equipment[mesh_name] = mesh_data
+    end
+
+    local item_data = mesh_data[item_type]
+    if not item_data then
+        item_data = {}
+        mesh_data[item_type] = item_data
+    end
+
+    local placement = item_data.right
+    if not placement then
+        placement = {}
+        item_data.right = placement
+    end
+
+    if placement.scale == nil then
+        placement.scale = 1
+    end
+
+    if not placement.offset then
+        placement.offset = {0, 0, 0}
+    end
+    placement.offset[1] = placement.offset[1] or 0
+    placement.offset[2] = placement.offset[2] or 0
+    placement.offset[3] = placement.offset[3] or 0
+
+    if not placement.angle then
+        placement.angle = {0, 0, 0}
+    end
+    placement.angle[1] = placement.angle[1] or 0
+    placement.angle[2] = placement.angle[2] or 0
+    placement.angle[3] = placement.angle[3] or 0
+
+    return placement
 end
 
 local function disable_input(player)
@@ -69,6 +110,12 @@ local function get_cur_equip(player)
         local career_extension = ScriptUnit.extension(player_unit, "career_system")
         if career_extension then
             local career_name = career_extension._career_data.name
+            local career_skill_slot = inventory_extension:get_slot_data("slot_career_skill_weapon")
+            local career_skill_type
+
+            if mod.is_engineer_minigun_slot("slot_career_skill_weapon", career_skill_slot) then
+                career_skill_type = career_skill_slot.item_data.item_type
+            end
 
             local item_melee_type = BackendUtils.get_loadout_item(career_name, "slot_melee").data.item_type
             local item_ranged_type = BackendUtils.get_loadout_item(career_name, "slot_ranged").data.item_type
@@ -107,7 +154,7 @@ local function get_cur_equip(player)
             print("fetched cur_equip:")
 			print(career_name, item_melee_type, item_ranged_type, item_melee_r, item_melee_l, item_ranged_r, item_ranged_l, item_trinket, mesh_name)
 			          
-            return career_name, item_melee_type, item_ranged_type, item_melee_r, item_melee_l, item_ranged_r, item_ranged_l, item_trinket, mesh_name, player_unit
+            return career_name, item_melee_type, item_ranged_type, item_melee_r, item_melee_l, item_ranged_r, item_ranged_l, item_trinket, mesh_name, skin_name, career_skill_type, player_unit
         end
     end
 end
@@ -202,7 +249,7 @@ end
 function settings_menu.get_equip_info(self)
 
     mod:echo("start get equip")
-    self.career_name, self.item_melee_type, self.item_ranged_type, self.item_melee_r, self.item_melee_l, self.item_ranged_r, self.item_ranged_l, self.item_trinket, self.mesh_name, self.player_unit = get_cur_equip()
+    self.career_name, self.item_melee_type, self.item_ranged_type, self.item_melee_r, self.item_melee_l, self.item_ranged_r, self.item_ranged_l, self.item_trinket, self.mesh_name, self.skin_name, self.item_career_skill_type, self.player_unit = get_cur_equip()
     self.item_health, self.item_potion, self.item_grenade = nil
     self.item_health, self.item_potion, self.item_grenade, self.item_health_type, self.item_potion_type, self.item_grenade_type, self.item_grenade_r, self.item_grenade_l, self.item_health_r, self.item_health_l, self.item_potion_r, self.item_potion_l = get_cur_pick()
    
@@ -423,6 +470,10 @@ function settings_menu.get_equip_info(self)
 
     end
 
+    if self.item_career_skill_type then
+        ensure_career_skill_placement(self.mesh_name, self.item_career_skill_type)
+    end
+
     mod:echo("got all equip")
     
 end
@@ -431,12 +482,12 @@ end
 function settings_menu.open(self)
     
     self._is_open = true
+    mod.set_camera_lock(true)
     settings_menu.get_equip_info(self)
     Imgui.open_imgui()
     self:capture_input()
     self._paused = true
     disable_input(player)
-    mod.toggle_camera_lock()    
 end
 
 function settings_menu.release_input()
@@ -447,10 +498,10 @@ end
 
 function settings_menu.close(self)
     self._is_open = false
+    mod.set_camera_lock(false)
     Imgui.close_imgui()
     enable_input(player)
     self:release_input()
-    mod.toggle_camera_lock()
 end
 
 function settings_menu.capture_input()
@@ -467,30 +518,9 @@ function settings_menu.draw(self)
     
     mod.draw_preset_menu()
 
-    
-
     local _player_nodes = Unit.bones(self.player_unit)
-    
+
     Imgui.text("Career: " .. self.career_name)
-    
-    Imgui.same_line()
-    if Imgui.button("Reload") then
-        mod:reload_extensions()
-        mod:echo("Reloaded")
-    end
-
-    Imgui.same_line()
-
-    if Imgui.button("Print Pretty by Mesh") then
-        settings_menu.print_by_mesh(self.mesh_name)
-    end
-
-    Imgui.same_line()
-    if Imgui.button("Print Pretty Trinkets") then
-        settings_menu.print_trinkets(mod.trinkets)
-    end
-
-    Imgui.spacing()
     Imgui.separator()
     Imgui.spacing()
 
@@ -866,6 +896,78 @@ function settings_menu.draw(self)
         Imgui.spacing()
         Imgui.spacing()
         Imgui.spacing()
+        Imgui.tree_pop()
+    end
+
+    if self.item_career_skill_type and Imgui.tree_node("Engineer Minigun", false) then
+        local minigun_data = ensure_career_skill_placement(self.mesh_name, self.item_career_skill_type)
+
+        Imgui.text("Right:")
+
+        local minigun_x = minigun_data.offset[1]
+        local minigun_y = minigun_data.offset[2]
+        local minigun_z = minigun_data.offset[3]
+
+        minigun_x, minigun_y, minigun_z = Imgui.slider_float_3("Minigun position", minigun_x, minigun_y, minigun_z, -0.5, 0.5)
+
+        minigun_data.offset[1] = minigun_x
+        minigun_data.offset[2] = minigun_y
+        minigun_data.offset[3] = minigun_z
+
+        if Imgui.is_item_active() == true then
+            _changed = true
+        end
+
+        Imgui.spacing()
+
+        local minigun_angle_x = minigun_data.angle[1]
+        local minigun_angle_y = minigun_data.angle[2]
+        local minigun_angle_z = minigun_data.angle[3]
+
+        minigun_angle_x, minigun_angle_y, minigun_angle_z = Imgui.slider_float_3("Minigun rotation", minigun_angle_x, minigun_angle_y, minigun_angle_z, -math.pi, math.pi)
+
+        minigun_data.angle[1] = minigun_angle_x
+        minigun_data.angle[2] = minigun_angle_y
+        minigun_data.angle[3] = minigun_angle_z
+
+        if Imgui.is_item_active() == true then
+            _changed = true
+        end
+
+        Imgui.spacing()
+
+        local minigun_scale = minigun_data.scale * 100
+        minigun_scale = Imgui.slider_int("Minigun size %", minigun_scale, 50, 100)
+        minigun_data.scale = minigun_scale / 100
+
+        if Imgui.is_item_active() == true then
+            _changed = true
+        end
+
+        if Imgui.tree_node("Minigun attachment node", false) then
+            if Imgui.begin_combo("Minigun node", _player_nodes[_node_career_skill_r]) then
+                for i = 1, #_player_nodes do
+                    if Imgui.selectable(_player_nodes[i], _node_career_skill_r == i) then
+                        _node_career_skill_r = i
+                    end
+                end
+
+                Imgui.end_combo()
+            end
+
+            if Imgui.button("Set minigun attachment node") then
+                minigun_data.attachement_nodes = {
+                    {
+                        target = 0,
+                        source = _player_nodes[_node_career_skill_r],
+                    },
+                }
+                _changed = true
+            end
+
+            Imgui.tree_pop()
+        end
+
         Imgui.tree_pop()
     end
     
@@ -1353,23 +1455,45 @@ function settings_menu.draw(self)
     Imgui.spacing()
     Imgui.spacing()
     Imgui.spacing()
-    
 
-    -- Buttons
     Imgui.separator()
     Imgui.spacing()
+
+    Imgui.text("Equipment Info:")
+    Imgui.text("Mesh: " .. self.mesh_name)
+    Imgui.text("Skin: " .. self.skin_name)
+
+    Imgui.separator()
     Imgui.spacing()
+
+    Imgui.text("Camera:")
     if Imgui.button("Toggle Camera") then
         mod.toggle_camera_lock()
     end
-
     Imgui.text("!! Set Keybind for cam toggle in Mod-Menu !!")
-    
+
+    Imgui.separator()
+    Imgui.spacing()
+    Imgui.text("Development:")
+
+    if Imgui.button("Print Pretty by Mesh") then
+        settings_menu.print_by_mesh(self.mesh_name)
+    end
+
+    if Imgui.button("Print Pretty Trinkets") then
+        settings_menu.print_trinkets(mod.trinkets)
+    end
+
     if Imgui.button("Print Pretty whole config table") then
         settings_menu.print_settings()
     end
-    
-    Imgui.separator()
+
+    mod.draw_export_button(self.mesh_name)
+
+    if Imgui.button("Reload") then
+        mod:reload_extensions()
+        mod:echo("Reloaded")
+    end
     
     if _changed == true then
         local extension = mod.extensions[self.player_unit]

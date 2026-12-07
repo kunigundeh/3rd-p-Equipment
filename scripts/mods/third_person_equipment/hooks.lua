@@ -13,7 +13,12 @@ mod:hook(SimpleHuskInventoryExtension, "destroy", destroy)
 
 local wield = function(self, slot_name)
     if self.tpe_extension then
-		if table.contains(self.tpe_extension.slots, slot_name) then
+		local is_engineer_minigun = slot_name == "slot_career_skill_weapon"
+			and mod.is_engineer_minigun_slot(slot_name, self:get_slot_data(slot_name))
+		local is_tracked_slot = table.contains(self.tpe_extension.slots, slot_name)
+			or is_engineer_minigun
+
+		if is_tracked_slot then
 			self.tpe_extension:wield(slot_name)
 		end
 	else
@@ -84,6 +89,8 @@ mod:hook_safe(InventorySystem, "rpc_add_equipment", function(self, channel_id, g
 			local skin_name = NetworkLookup.weapon_skins[weapon_skin_id]
 			tpe_ext:add_item_to_slot(slot_name, item_name, skin_name)
 			tpe_ext:add_additional_slots(slot_name)
+		elseif slot_name == "slot_career_skill_weapon" then
+			tpe_ext:refresh_career_skill_weapon()
 		end
 	end
 end)
@@ -185,9 +192,15 @@ end)
 
 local destroy_slot = function(func, self, slot_name, ...)
 	if self.tpe_extension then
-		if table.contains(self.tpe_extension.slots, slot_name) then
+		local is_engineer_minigun = slot_name == "slot_career_skill_weapon"
+			and self.tpe_extension.career_skill_weapon_item_type ~= nil
+
+		if table.contains(self.tpe_extension.slots, slot_name) or is_engineer_minigun then
 			-- self.tpe_extension:remove_weapons()
-            self.tpe_extension:clear_slot(slot_name)
+			self.tpe_extension:clear_slot(slot_name)
+			if is_engineer_minigun then
+				self.tpe_extension.career_skill_weapon_item_type = nil
+			end
 		end
 	else
 		mod:echo("destroy_slot not executed")
@@ -206,6 +219,12 @@ local update = function(self)
 end
 mod:hook_safe(SimpleInventoryExtension, "update", update)
 mod:hook_safe(SimpleHuskInventoryExtension, "update", update)
+
+mod:hook_safe(SimpleInventoryExtension, "add_equipment", function(self, slot_name)
+	if slot_name == "slot_career_skill_weapon" and self.tpe_extension then
+		self.tpe_extension:refresh_career_skill_weapon()
+	end
+end)
 
 --[[
 	Catch first / third person changes

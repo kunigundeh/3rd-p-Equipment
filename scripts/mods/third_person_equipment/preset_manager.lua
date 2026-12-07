@@ -1,6 +1,8 @@
 
 local mod = get_mod("third_person_equipment")
 
+mod:dofile("scripts/mods/third_person_equipment/file_export")
+
 --------------------------------------------------
 -- Configuration
 --------------------------------------------------
