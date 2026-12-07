@@ -14,13 +14,16 @@ Original idea and code by grasmann, update, partial rewrite and new functionalit
 - [x] Implement User-choice for showing pick-up items (filter for slots based on mod-menu-setting)
 - [x] Implement exception for dual-shield-visibility (grailknight, warrior-priest)
 - [x] Implement same weapon handling for slayer, grailknight, warrior-priest(?)
-- [ ] Implement handling for javelins (visible right-hand-/ammo-unit)
+- [x] Implement handling for javelins (visible right-hand-/ammo-unit)
+- [x] implement engi minigun
+- [x] implement User-Presets
+- [ ] implement double-shields equipped and general logic for equipping same melee weapon
 - [ ] Implement support for Chaos Wastes-potions
 - [ ] Do repass of previously completed for new skins
 
 ### Bug-Tracker:
-- [ ] Glowing illusions always showing standard blue when unwielded
-- [ ] Picking up a torch first only shows already shown weapon on back, on discarding the torch, it breaks 3rdp-display completely for other players in multiplayer. Self works fine again. Fix so both weapons are shown while weilding torch, fix breaking remote visibility.
+- [x] Glowing illusions always showing standard blue when unwielded
+- [x] Picking up a torch first only shows already shown weapon on back, on discarding the torch, it breaks 3rdp-display completely for other players in multiplayer. Self works fine again. Fix so both weapons are shown while weilding torch, fix breaking remote visibility.
 - [ ] Bot-3rdp-inventory not spawning after player leaves and gets replaced by bot
 - [x] Multiplayer-lobby: players see both other players' weapons permanently after first wielding-switch. Works fine upon joining or hero-change. (fixed in branch: [visibility_fixes_test](https://github.com/kunigundeh/3rd-p-Equipment/tree/visibility_fixes_test) by reworking so it computes visibility on every wield instead of saving and toggling, which could become stale.) ~~Still needs rework for armed emotes: currently showing correctly for other players, but shows all weapons permanently for self~~ (nvm I'm dumb and forgot to disable emote as special_state)
 
