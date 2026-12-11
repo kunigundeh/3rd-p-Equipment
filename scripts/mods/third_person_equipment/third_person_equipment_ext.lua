@@ -81,7 +81,7 @@ ThirdPersonEquipmentExtension.init = function(self, inventory_extension, data)
 		"catapulted", "dead", "grabbed_by_chaos_spawn", "grabbed_by_corruptor",
 		"grabbed_by_pack_master", "grabbed_by_tentacle", "in_hanging_cage", "in_vortex", "interacting",
 		"knocked_down", "leave_ledge_hanging_falling", "leave_ledge_hanging_pull_up", "ledge_hanging",
-		"overcharge_exploding", "overpowered", "pounced_down", "waiting_for_assisted_respawn", "emote"
+		"overcharge_exploding", "overpowered", "pounced_down", "waiting_for_assisted_respawn", --"emote"
 	}
 	self.is_emoting = false
 	self.special_states_remote_only = {
@@ -481,8 +481,28 @@ ThirdPersonEquipmentExtension.add_item_to_slot = function(self, slot_name, item_
 
 	if left_hand_unit_name then
 		local left_attach_tisch = weapon_template.left_hand_attachment_node_linking.third_person.unwielded
-		local left_unit = self:spawn(left_hand_unit_name .. "_3p", left_attach_tisch, "left", item_type, item_name, skin_name)
+		-- local left_unit = self:spawn(left_hand_unit_name .. "_3p", left_attach_tisch, "left", item_type, item_name, skin_name)
 
+		local dangling_potions = {
+            ["units/weapons/player/wpn_potion_01/wpn_potion_extra_01"] =
+                "units/phys_test/concentration_potion_physics",
+            ["units/weapons/player/wpn_potion_01/wpn_potion_speed_01"] =
+                "units/phys_test/speed_potion_physics",
+            ["units/weapons/player/wpn_potion_01/wpn_potion_strenght_01"] =
+                "units/phys_test/strength_potion_physics",
+            ["units/weapons/player/wpn_potion_01/wpn_potion_healing_01"] =
+                "units/phys_test/healing_draught_physics",
+        }
+
+        local unit_name = left_hand_unit_name .. "_3p"
+        local dangling_potion = dangling_potions[left_hand_unit_name]
+
+        if dangling_potion and Application.can_get("unit", dangling_potion) then
+            unit_name = dangling_potion
+        end
+
+        local left_unit = self:spawn(unit_name, left_attach_tisch, "left", item_type, item_name, skin_name)
+		
 		if skin_data then
 			material_settings = skin_data.material_settings_name
 		end
