@@ -62,31 +62,7 @@ local tisch = { ["units/beings/player/witch_hunter/third_person_base/chr_third_p
       }
     }
   },
-  potion_moot_milk_01 = {
-    angle = {
-      1.7539999485016,
-      0.2039999961853,
-      0.2419999986887
-    },
-    offset = {
-      0.10400000214577,
-      0.16200000047684,
-      0.12200000137091
-    }
-  },
-  potion_pocket_full_of_bombs_01 = {
-    angle = {
-      1.7539999485016,
-      0.2039999961853,
-      0.2419999986887
-    },
-    offset = {
-      0.10400000214577,
-      0.16200000047684,
-      0.12200000137091
-    }
-  },
-  potion_friendly_murderer_01 = {
+  deus_potion = {
     angle = {
       1.7539999485016,
       0.2039999961853,
@@ -127,18 +103,6 @@ local tisch = { ["units/beings/player/witch_hunter/third_person_base/chr_third_p
       scale = 1
     }
   },
-  potion_poison_proof_01 = {
-    angle = {
-      1.7539999485016,
-      0.2039999961853,
-      0.2419999986887
-    },
-    offset = {
-      0.10400000214577,
-      0.16200000047684,
-      0.12200000137091
-    }
-  },
   es_flail = {
     right = {
       offset = {
@@ -152,18 +116,6 @@ local tisch = { ["units/beings/player/witch_hunter/third_person_base/chr_third_p
         0
       },
       scale = 1
-    }
-  },
-  potion_liquid_bravado_01 = {
-    angle = {
-      1.7539999485016,
-      0.2039999961853,
-      0.2419999986887
-    },
-    offset = {
-      0.10400000214577,
-      0.16200000047684,
-      0.12200000137091
     }
   },
   grenade_fire_02 = {
@@ -328,30 +280,6 @@ local tisch = { ["units/beings/player/witch_hunter/third_person_base/chr_third_p
         0
       },
       scale = 1
-    }
-  },
-  potion_killer_in_the__shadows_01 = {
-    angle = {
-      1.7539999485016,
-      0.2039999961853,
-      0.2419999986887
-    },
-    offset = {
-      0.10400000214577,
-      0.16200000047684,
-      0.12200000137091
-    }
-  },
-  potion_vampiric_draught_01 = {
-    angle = {
-      1.7539999485016,
-      0.2039999961853,
-      0.2419999986887
-    },
-    offset = {
-      0.10400000214577,
-      0.16200000047684,
-      0.12200000137091
     }
   },
   wh_brace_of_pisols = {
