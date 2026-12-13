@@ -279,3 +279,81 @@ mod.on_game_state_changed = function(status, state)
     end
 end
 
+local deus_potion_names = {
+	"liquid_bravado_potion",
+	"vampiric_draught_potion",
+	"moot_milk_potion",
+	"friendly_murderer_potion",
+	"killer_in_the_shadows_potion",
+	"pockets_full_of_bombs_potion",
+	"hold_my_beer_potion",
+	"poison_proof_potion",
+}
+
+mod.deus_potion_names = deus_potion_names
+
+local function equip_deus_potion(pickup_name)
+	local deus_potions = Pickups and Pickups.deus_potions
+	local pickup = deus_potions and deus_potions[pickup_name]
+
+	if not pickup then
+		mod:echo("Unknown Deus potion: " .. pickup_name)
+		return
+	end
+
+	local player = Managers.player:local_player()
+	local player_unit = player and player.player_unit
+	if not player_unit then
+		return
+	end
+
+	local inventory = ScriptUnit.extension(player_unit, "inventory_system")
+	local item_data = ItemMasterList[pickup.item_name]
+	local unit_name = item_data.left_hand_unit
+	local package_reference = "tpe_deus_placement_test"
+
+	for _, asset in ipairs({unit_name, unit_name .. "_3p"}) do
+		if not Application.can_get("unit", asset) then
+			if not Application.can_get("package", asset) then
+				mod:echo("Potion asset unavailable: " .. asset)
+				return
+			end
+			Managers.package:load(asset, package_reference, nil, false)
+		end
+
+		if not Application.can_get("unit", asset) then
+			mod:echo("Potion asset failed to load: " .. asset)
+			return
+		end
+	end
+
+-- test deus potion spwan
+
+	local slot = "slot_potion"
+	if inventory:get_wielded_slot_name() == slot then
+		inventory:wield("slot_melee")
+	end
+
+	inventory:destroy_slot(slot)
+	inventory:add_equipment(slot, item_data)
+
+	local extension = inventory.tpe_extension
+	if extension then
+		extension:queue_add_all()
+	end
+
+	mod:echo("Equipped: " .. pickup.item_name)
+end
+
+mod.equip_deus_potion = equip_deus_potion
+
+mod:command("tpe_deus_potion", "Equip a Deus potion for placement editing", function(pickup_name)
+	equip_deus_potion(pickup_name or "liquid_bravado_potion")
+end)
+
+for _, pickup_name in ipairs(deus_potion_names) do
+	local command_pickup_name = pickup_name
+	mod:command("tpe_deus_potion_" .. command_pickup_name, "Equip a Deus potion for placement editing", function()
+		equip_deus_potion(command_pickup_name)
+	end)
+end

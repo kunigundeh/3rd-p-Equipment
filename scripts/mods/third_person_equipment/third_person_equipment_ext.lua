@@ -35,6 +35,25 @@ end
 
 mod.is_engineer_minigun_slot = is_engineer_minigun_slot
 
+local function get_placement_key(item_type, item_name)
+	if item_type == "potion" then
+		local deus_potions = Pickups and Pickups.deus_potions
+		for _, pickup in pairs(deus_potions or {}) do
+			if pickup.item_name == item_name then
+				return "deus_potion"
+			end
+		end
+	end
+
+	if item_type == "healthkit" or item_type == "potion" or item_type == "grenade" then
+		return item_name
+	end
+
+	return item_type
+end
+
+mod.get_placement_key = get_placement_key
+
 --used to check for units that are excluded and replace them with hopefully visibel ones
 --for example throwing axes' right_hand_unit vs ammo_unit
 local excluded_units = {
@@ -271,13 +290,9 @@ ThirdPersonEquipmentExtension.offset_unit_by_mesh = function(self, unit, item_ty
 	local mesh_name, mesh_unit = self:get_player_mesh()
 	local mesh_attach_data = mod.equipment[mesh_name]
 	local item_attach_data
-	--check if pickup item and index by name if true
+	-- Pickup items use their item name, except Deus potions.
 	if mesh_attach_data then
-		if item_type == "healthkit" or item_type == "potion" or item_type == "grenade" then
-			item_attach_data = mesh_attach_data[item_name]
-		else
-			item_attach_data = mesh_attach_data[item_type]
-		end
+		item_attach_data = mesh_attach_data[get_placement_key(item_type, item_name)]
 		if item_attach_data then
 			local handed_attach_data = item_attach_data[hand]
 			local scaling_data
@@ -348,12 +363,7 @@ ThirdPersonEquipmentExtension.update_unit_placement = function(self, unit)
 		return
 	end
 
-	local item_attach_data
-	if item_type == "healthkit" or item_type == "potion" or item_type == "grenade" then
-		item_attach_data = mesh_attach_data[item_name]
-	else
-		item_attach_data = mesh_attach_data[item_type]
-	end
+	local item_attach_data = mesh_attach_data[get_placement_key(item_type, item_name)]
 
 	if not item_attach_data then
 		return
@@ -452,7 +462,18 @@ ThirdPersonEquipmentExtension.add_item_to_slot = function(self, slot_name, item_
 	local item_type = item_data.item_type or ''
 
 	local skin_data = WeaponSkins.skins[skin_name] or item_data
-	local material_settings = nil
+	local material_settings = skin_data.material_settings_name
+
+	if not material_settings and slot_name == "slot_potion" then
+		local pickup_data = weapon_template and weapon_template.pickup_data
+		local deus_potions = Pickups and Pickups.deus_potions
+		local deus_potion = pickup_data and deus_potions
+			and deus_potions[pickup_data.pickup_name]
+
+		if deus_potion and deus_potion.item_name == item_name then
+			material_settings = weapon_template.material_settings_name
+		end
+	end
 
 	local left_hand_unit_name = nil
 	local right_hand_unit_name = nil
@@ -515,9 +536,7 @@ ThirdPersonEquipmentExtension.add_item_to_slot = function(self, slot_name, item_
 		local right_attach_tisch = weapon_template.right_hand_attachment_node_linking.third_person.unwielded
 		right_unit =self:spawn(right_hand_unit_name .. "_3p", right_attach_tisch, "right", item_type, item_name, skin_name)
 
-		if skin_data then
-			material_settings = skin_data.material_settings_name
-		end
+		
 
 		self:apply_skin_material_settings(right_unit, material_settings)
 		self.weapons[right_unit] = slot_name

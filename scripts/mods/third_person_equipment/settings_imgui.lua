@@ -1,4 +1,5 @@
 local mod = get_mod("third_person_equipment")
+local selected_deus_potion = "liquid_bravado_potion"
 
 -- Load extension
 mod:dofile("scripts/mods/third_person_equipment/third_person_equipment_ext")
@@ -252,6 +253,7 @@ function settings_menu.get_equip_info(self)
     self.career_name, self.item_melee_type, self.item_ranged_type, self.item_melee_r, self.item_melee_l, self.item_ranged_r, self.item_ranged_l, self.item_trinket, self.mesh_name, self.skin_name, self.item_career_skill_type, self.player_unit = get_cur_equip()
     self.item_health, self.item_potion, self.item_grenade = nil
     self.item_health, self.item_potion, self.item_grenade, self.item_health_type, self.item_potion_type, self.item_grenade_type, self.item_grenade_r, self.item_grenade_l, self.item_health_r, self.item_health_l, self.item_potion_r, self.item_potion_l = get_cur_pick()
+    self.item_potion_placement = mod.get_placement_key(self.item_potion_type, self.item_potion)
    
     -- check if mesh is in table, else write it
 
@@ -316,7 +318,7 @@ function settings_menu.get_equip_info(self)
         end
 
         if self.item_potion_type ~= nil then
-            mod.equipment[self.mesh_name][self.item_potion] = {
+            mod.equipment[self.mesh_name][self.item_potion_placement] = {
                
                 
                 offset = {0, 0, 0},
@@ -428,9 +430,9 @@ function settings_menu.get_equip_info(self)
         end
 
         
-        if lookup(mod.equipment[self.mesh_name], self.item_potion) == nil then
+        if lookup(mod.equipment[self.mesh_name], self.item_potion_placement) == nil then
 
-            mod.equipment[self.mesh_name][self.item_potion] = {
+            mod.equipment[self.mesh_name][self.item_potion_placement] = {
                     
                 
                 offset = {0, 0, 0},
@@ -1201,87 +1203,65 @@ function settings_menu.draw(self)
     end
 
     -- Potion_slot done
-    if self.item_potion_type and self.item_potion_type ~= nil and Imgui.tree_node(self.item_potion, false) then
-        
-        
-            Imgui.spacing()
-            Imgui.spacing()
-            Imgui.spacing()
-            -- potion pos
+        -- Potion slot
+    if self.item_potion_type and Imgui.tree_node(self.item_potion_placement, false) then
+        local mesh_data = mod.equipment[self.mesh_name] or {}
+        mod.equipment[self.mesh_name] = mesh_data
 
-            local potion_x = mod.equipment[self.mesh_name][self.item_potion].offset[1]
-            local potion_y = mod.equipment[self.mesh_name][self.item_potion].offset[2]
-            local potion_z = mod.equipment[self.mesh_name][self.item_potion].offset[3]
+        local item_data = mesh_data[self.item_potion_placement] or {}
+        mesh_data[self.item_potion_placement] = item_data
 
-            potion_x, potion_y, potion_z = Imgui.slider_float_3("Position Potion", potion_x, potion_y, potion_z, -0.5, 0.5)
-            
-            mod.equipment[self.mesh_name][self.item_potion].offset[1] = potion_x
-            mod.equipment[self.mesh_name][self.item_potion].offset[2] = potion_y
-            mod.equipment[self.mesh_name][self.item_potion].offset[3] = potion_z
-            
-            if Imgui.is_item_active() == true then 
-                _changed = Imgui.is_item_active()
-            end
-            
-            Imgui.spacing()
-            
-            -- potion rot
+        local hand = self.item_potion_l or self.item_potion_r
+        local placement = item_data[hand] or item_data
 
-            local potion_r1 = mod.equipment[self.mesh_name][self.item_potion].angle[1]
-            local potion_r2 = mod.equipment[self.mesh_name][self.item_potion].angle[2]
-            local potion_r3 = mod.equipment[self.mesh_name][self.item_potion].angle[3]
+        placement.offset = placement.offset or {}
+        placement.angle = placement.angle or {}
+        for axis = 1, 3 do
+            placement.offset[axis] = placement.offset[axis] or 0
+            placement.angle[axis] = placement.angle[axis] or 0
+        end
 
-            potion_r1, potion_r2, potion_r3 = Imgui.slider_float_3("Rotation Potion", potion_r1, potion_r2, potion_r3, -math.pi, math.pi)
-        
-            mod.equipment[self.mesh_name][self.item_potion].angle[1] = potion_r1
-            mod.equipment[self.mesh_name][self.item_potion].angle[2] = potion_r2
-            mod.equipment[self.mesh_name][self.item_potion].angle[3] = potion_r3
-            
-            if Imgui.is_item_active() == true then 
-                _changed = Imgui.is_item_active()
-            end
-            
+        local offset = placement.offset
+        offset[1], offset[2], offset[3] = Imgui.slider_float_3(
+            "Position Potion", offset[1], offset[2], offset[3], -0.5, 0.5
+        )
+        if Imgui.is_item_active() then
+            _changed = true
+        end
 
-            Imgui.spacing()
-            -- Nodes m r 
+        Imgui.spacing()
 
-            if Imgui.tree_node("Node potion", false) then
-                
-                if Imgui.begin_combo("Node Potion", _player_nodes[_node_potion_l]) then
-                    -- Loop over all nodes
-                    for i = 1, #_player_nodes do
-                        if Imgui.selectable(_player_nodes[i], _node_potion_l == i) then
-                            
-                            _node_potion_l = i
-                            
-                        end
+        local angle = placement.angle
+        angle[1], angle[2], angle[3] = Imgui.slider_float_3(
+            "Rotation Potion", angle[1], angle[2], angle[3], -math.pi, math.pi
+        )
+        if Imgui.is_item_active() then
+            _changed = true
+        end
+
+        Imgui.spacing()
+
+        if Imgui.tree_node("Node potion", false) then
+            if Imgui.begin_combo("Node Potion", _player_nodes[_node_potion_l]) then
+                for i = 1, #_player_nodes do
+                    if Imgui.selectable(_player_nodes[i], _node_potion_l == i) then
+                        _node_potion_l = i
                     end
-                    
-                    Imgui.end_combo()
                 end
-                
-                if Imgui.button("Set new node Potion") then
-                    local node_potion_l = _player_nodes[_node_potion_l] 
-                    -- append mod.equipment and set node
-                    mod.equipment[self.mesh_name][self.item_potion].attachement_nodes = {}
-                    mod.equipment[self.mesh_name][self.item_potion].attachement_nodes = {
-                        {
-                            target = 0, 
-                            source = node_potion_l 
-                        },
-                    } 
-                    mod:echo("node: "..node_potion_l)
-                end
-
-                Imgui.tree_pop()
+                Imgui.end_combo()
             end
-            
-            Imgui.spacing()
-            Imgui.spacing()
-            Imgui.spacing()
-        Imgui.spacing()
-        Imgui.spacing()
-        Imgui.spacing()
+
+            if Imgui.button("Set new node Potion") then
+                local node = _player_nodes[_node_potion_l]
+                placement.attachement_nodes = {
+                    {target = 0, source = node},
+                }
+                mod:echo("node: " .. node)
+            end
+
+            Imgui.tree_pop()
+        end
+
         Imgui.tree_pop()
     end
 
@@ -1475,6 +1455,19 @@ function settings_menu.draw(self)
     Imgui.separator()
     Imgui.spacing()
     Imgui.text("Development:")
+
+    if Imgui.begin_combo("deus_potion", selected_deus_potion) then
+        for _, pickup_name in ipairs(mod.deus_potion_names) do
+            if Imgui.selectable(pickup_name, selected_deus_potion == pickup_name) then
+                selected_deus_potion = pickup_name
+            end
+        end
+        Imgui.end_combo()
+    end
+
+    if Imgui.button("Equip deus_potion") then
+        mod.equip_deus_potion(selected_deus_potion)
+    end
 
     if Imgui.button("Print Pretty by Mesh") then
         settings_menu.print_by_mesh(self.mesh_name)
