@@ -213,6 +213,9 @@ end
 
 ThirdPersonEquipmentExtension.set_weapon_visibility = function(self, unit, item_type, slot, visible_item_types, force_visible)
 	local visible = force_visible or (slot ~= self.active_slot and self.show)
+	if slot == "slot_career_skill_weapon" and mod:get("setting_show_crankgun") == false then
+		visible = false
+	end
 	if visible and item_type and visible_item_types[item_type] then
 		visible = false
 	end

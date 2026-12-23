@@ -35,6 +35,11 @@ return {
                 setting_id = "setting_show_pickups",
                 type = "checkbox",
                 default_value = true
+            },
+            {
+                setting_id = "setting_show_crankgun",
+                type = "checkbox",
+                default_value = true
             }
 
         }

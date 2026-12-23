@@ -3,49 +3,40 @@ local mod = get_mod("third_person_equipment")
 
 mod:dofile("scripts/mods/third_person_equipment/file_export")
 
---------------------------------------------------
 -- Configuration
---------------------------------------------------
 
 local SAVE_NAME = "third_person_equipment_presets"
 local DEFAULT_NAME = "Default"
 local FORCE_LOCAL_SAVE = true
 
---------------------------------------------------
 -- Hardcoded defaults
---------------------------------------------------
 
 local defaults = {
     equipment = table.clone(mod.equipment, true),
     trinkets = table.clone(mod.trinkets, true)
 }
 
---------------------------------------------------
 -- Persistent placement data
---------------------------------------------------
 
 local saved_data = {
     active_preset = DEFAULT_NAME,
     presets = {}
 }
 
---------------------------------------------------
 -- Runtime state
---------------------------------------------------
 
 local initialized = false
 local loading = false
 local saving = false
 local apply_on_load = false
 
+local previous_selection, current_selection = {}, {}
 local selected_preset = DEFAULT_NAME
 local preset_names = { DEFAULT_NAME }
 local new_preset_name = ""
 local status = ""
 
---------------------------------------------------
 -- Helpers
---------------------------------------------------
 
 local function is_busy()
     return loading or saving
@@ -94,9 +85,7 @@ local function refresh_preset_names()
     end
 end
 
---------------------------------------------------
 -- Apply configuration
---------------------------------------------------
 
 local function apply_preset(name)
 
@@ -125,9 +114,7 @@ local function apply_preset(name)
     return true
 end
 
---------------------------------------------------
 -- Save collection
---------------------------------------------------
 
 local function save_presets()
 
@@ -160,9 +147,7 @@ local function save_presets()
     refresh_preset_names()
 end
 
---------------------------------------------------
 -- Load collection callback
---------------------------------------------------
 
 mod.cb_load_presets_done = function(_, result)
 
@@ -237,11 +222,18 @@ mod.cb_load_presets_done = function(_, result)
     status = ""
 end
 
---------------------------------------------------
 -- Request collection loading
---------------------------------------------------
+
+local function clear_selection(selection)
+    for mesh in pairs(selection) do
+        selection[mesh] = nil
+    end
+end
 
 mod.load_presets = function(apply_active)
+    -- Every editor session starts with no selections, even if loading is skipped.
+    clear_selection(previous_selection)
+    clear_selection(current_selection)
 
     -- Initial loading must happen only once.
 
@@ -277,9 +269,7 @@ mod.load_presets = function(apply_active)
     )
 end
 
---------------------------------------------------
 -- Load selected preset
---------------------------------------------------
 
 local function load_selected_preset()
 
@@ -299,9 +289,7 @@ local function load_selected_preset()
     end
 end
 
---------------------------------------------------
 -- Create new preset
---------------------------------------------------
 
 local function save_new_preset()
 
@@ -341,9 +329,7 @@ local function save_new_preset()
     save_presets()
 end
 
---------------------------------------------------
 -- Save the loaded preset, even if another entry is highlighted.
---------------------------------------------------
 
 local function save_active_preset()
 
@@ -370,9 +356,7 @@ local function save_active_preset()
     save_presets()
 end
 
---------------------------------------------------
 -- Delete selected preset
---------------------------------------------------
 
 local function delete_selected_preset()
 
@@ -412,14 +396,112 @@ local function delete_selected_preset()
     save_presets()
 end
 
---------------------------------------------------
 -- ImGui interface
---------------------------------------------------
 
---test
+-- Recolours share a mesh. Use the base skin's shorter key for the label.
+local function build_skin_groups()
+    local skins = {}
+    for key, cosmetic in pairs(Cosmetics) do
+        local attachment = cosmetic.third_person_attachment
+        local mesh = attachment and attachment.unit
+        local item = mesh and ItemMasterList[key]
+        local career = item and item.can_wield and item.can_wield[1]
+        if career and defaults.equipment[mesh] and defaults.trinkets[mesh] then
+            local current = skins[mesh]
+            if not current or #key < #current or (#key == #current and key < current) then
+                skins[mesh] = key
+            end
+        end
+    end
 
+    local groups = {}
+    for mesh, key in pairs(skins) do
+        local item = ItemMasterList[key]
+        -- Group multi-career cosmetics under the first listed career only.
+        local career = item.can_wield[1]
+        local group = groups[career] or {}
+        groups[career] = group
+        group[#group + 1] = {
+            mesh = mesh,
+            label = Localize(item.display_name or key) .. "##restore_" .. key
+        }
+    end
+    for _, group in pairs(groups) do
+        table.sort(group, function(a, b) return a.label < b.label end)
+    end
+    return groups
+end
+
+local heroes = {
+    { profile = "empire_soldier", name = "Markus Kruber" },
+    { profile = "dwarf_ranger", name = "Bardin Goreksson" },
+    { profile = "wood_elf", name = "Kerillian" },
+    { profile = "witch_hunter", name = "Victor Saltzpyre" },
+    { profile = "bright_wizard", name = "Sienna Fuegonasus" },
+}
+
+local skin_groups
+
+local function restore_selected_placements(selected_meshes)
+    if not next(selected_meshes) then
+        status = "Select at least one skin."
+        return
+    end
+
+    for mesh in pairs(selected_meshes) do
+        mod.equipment[mesh] = table.clone(defaults.equipment[mesh], true)
+        mod.trinkets[mesh] = table.clone(defaults.trinkets[mesh], true)
+    end
+
+    -- The open editor may need fresh entries for items without shipped offsets.
+    if selected_meshes[mod.settings_menu.mesh_name] then
+        mod.settings_menu:get_equip_info()
+    end
+    if mod.extensions and next(mod.extensions) then
+        mod:reload_extensions()
+    end
+    status = "Defaults applied. Use Save or Save as to keep changes."
+end
+
+local function draw_restore_menu()
+    if not Imgui.tree_node("Restore or update with default placements", false) then
+        return
+    end
+
+    skin_groups = skin_groups or build_skin_groups()
+    Imgui.text("Select skins to overwrite with the mod defaults.")
+    Imgui.text("Recolours of the same mesh share placements.")
+    Imgui.text("Collapsing a group clears its selections.")
+
+    for _, hero in ipairs(heroes) do
+        if Imgui.tree_node(hero.name, false) then
+            local profile = SPProfiles[FindProfileIndex(hero.profile)]
+            for _, career in ipairs(profile.careers) do
+                local group = skin_groups[career.name]
+                if group and Imgui.tree_node(Localize(career.name), false) then
+                    for _, skin in ipairs(group) do
+                        if Imgui.checkbox(skin.label, previous_selection[skin.mesh] == true) then
+                            current_selection[skin.mesh] = true
+                        end
+                    end
+                    Imgui.tree_pop()
+                end
+            end
+            Imgui.tree_pop()
+        end
+    end
+
+    if Imgui.button("Restore Selected Placements") then
+        restore_selected_placements(current_selection)
+        clear_selection(current_selection)
+    end
+    Imgui.tree_pop()
+end
 
 mod.draw_preset_menu = function()
+    -- Swap before any early return so skipped frames cannot carry selections forward.
+    previous_selection, current_selection = current_selection, previous_selection
+    clear_selection(current_selection)
 
     Imgui.text("Equipment Presets")
 
@@ -432,9 +514,7 @@ mod.draw_preset_menu = function()
 Imgui.text("Loading: " .. tostring(loading))
 Imgui.text("Saving: " .. tostring(saving))
 Imgui.text("Apply on load: " .. tostring(apply_on_load)) ]]
-    ----------------------------------------------
     -- Pending operations
-    ----------------------------------------------
 
     if loading or not initialized then
 
@@ -452,9 +532,7 @@ Imgui.text("Apply on load: " .. tostring(apply_on_load)) ]]
         return
     end
 
-    ----------------------------------------------
     -- Preset dropdown
-    ----------------------------------------------
 
     if Imgui.begin_combo(
         "Preset",
@@ -472,6 +550,7 @@ Imgui.text("Apply on load: " .. tostring(apply_on_load)) ]]
                 -- No loading, saving or equipment
                 -- modification takes place here.
 
+                clear_selection(previous_selection)
                 selected_preset = name
 
             end
@@ -480,9 +559,7 @@ Imgui.text("Apply on load: " .. tostring(apply_on_load)) ]]
         Imgui.end_combo()
     end
 
-    ----------------------------------------------
     -- Load selected preset
-    ----------------------------------------------
 
     if Imgui.button("Load preset") then
 
@@ -492,9 +569,7 @@ Imgui.text("Apply on load: " .. tostring(apply_on_load)) ]]
         return
     end
 
-    ----------------------------------------------
     -- Custom preset operations
-    ----------------------------------------------
 
     if saved_data.active_preset ~= DEFAULT_NAME then
 
@@ -522,9 +597,7 @@ Imgui.text("Apply on load: " .. tostring(apply_on_load)) ]]
         end
     end
 
-    ----------------------------------------------
     -- New preset name
-    ----------------------------------------------
 
     local a, b = Imgui.input_text(
         "New preset name",
@@ -537,9 +610,7 @@ Imgui.text("Apply on load: " .. tostring(apply_on_load)) ]]
         new_preset_name = b
     end
 
-    ----------------------------------------------
     -- Create preset
-    ----------------------------------------------
 
     if Imgui.button("Save as") then
 
@@ -549,9 +620,11 @@ Imgui.text("Apply on load: " .. tostring(apply_on_load)) ]]
         return
     end
 
-    ----------------------------------------------
     -- Status
-    ----------------------------------------------
+
+    if saved_data.active_preset ~= DEFAULT_NAME then
+        draw_restore_menu()
+    end
 
     if status ~= "" then
         Imgui.text(status)

@@ -235,7 +235,13 @@ end)
 --]]
 mod.on_setting_changed = function(setting_name)
 
-	if setting_name == "setting_show_pickups" then
+	if setting_name == "setting_show_crankgun" then
+		for unit, extension in pairs(mod.extensions) do
+			if Unit.alive(unit) and extension:career_name() == "dr_engineer" then
+				extension:set_equipment_visibility()
+			end
+		end
+	elseif setting_name == "setting_show_pickups" then
 		-- mod:echo("pickup setting changed")
 		mod:delete_all_units()
     	mod:reload_extensions()

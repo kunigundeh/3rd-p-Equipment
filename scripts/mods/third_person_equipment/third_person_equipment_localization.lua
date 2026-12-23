@@ -18,6 +18,9 @@ return {
 		en = "Show Pickup Items",
 		de = "Aufgesammelte Gegenstände anzeigen",
 	},
+	setting_show_crankgun = {
+		en = "Show Crank Gun",
+	},
 	mod_description = {
 		en = "Shows equipped weapons, trinkets & items on characters.",
 		de = "Zeigt ausgerüstete Waffen, Trinkets & Items für Charaktere an.",
