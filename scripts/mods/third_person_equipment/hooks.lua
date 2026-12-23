@@ -4,7 +4,7 @@ local destroy = function(func, self, ...)
 	if self.tpe_extension then
 		self.tpe_extension:destroy()
 	else
-		mod:echo("destroy not executed")
+		-- mod:echo("destroy not executed")
 	end
 	return func(self, ...)
 end
@@ -22,7 +22,7 @@ local wield = function(self, slot_name)
 			self.tpe_extension:wield(slot_name)
 		end
 	else
-		mod:echo("wield not executed")
+		-- mod:echo("wield not executed")
 	end
 end
 mod:hook_safe(SimpleInventoryExtension, "wield", wield)
@@ -32,7 +32,7 @@ local add_additional_item = function(self, slot_name, item_data, skip_resync)
     if self.tpe_extension then
 		self.tpe_extension:add_all()
 	else
-		mod:echo("Additional item not executed")
+		-- mod:echo("Additional item not executed")
 	end
 end
 mod:hook_safe(SimpleInventoryExtension, "store_additional_item", add_additional_item)
@@ -203,7 +203,7 @@ local destroy_slot = function(func, self, slot_name, ...)
 			end
 		end
 	else
-		mod:echo("destroy_slot not executed")
+		-- mod:echo("destroy_slot not executed")
 	end
 	return func(self, slot_name, ...)
 end
@@ -234,7 +234,7 @@ local show_third_person_inventory = function(self, show)
 		self.tpe_extension.show = show
 		self.tpe_extension.delayed_visibility_check = true
 	else
-		mod:echo("show_third_person_inventory not executed")
+		-- mod:echo("show_third_person_inventory not executed")
 	end
 end
 mod:hook_safe(SimpleInventoryExtension, "show_third_person_inventory", show_third_person_inventory)

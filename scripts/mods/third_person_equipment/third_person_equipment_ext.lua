@@ -1,6 +1,6 @@
 local mod = get_mod("third_person_equipment")
 --[[
-    Third person equipment extension
+    Third Person Equipment Redux extension
 
     Extends simple_inventory_extension and simple_husk_inventory_extension with additional features
 
@@ -229,6 +229,16 @@ ThirdPersonEquipmentExtension.set_weapon_type_visibility = function(self, unit, 
 end
 
 ThirdPersonEquipmentExtension.set_equipment_visibility = function(self)
+	if not mod:is_career_enabled(self:career_name()) then
+		for unit in pairs(self.weapons) do
+			if Unit.alive(unit) then
+				Unit.set_unit_visibility(unit, false)
+			end
+		end
+		self:set_trinket_visibility(self.attached_trophies["trinket"])
+		return
+	end
+
 	local visible_item_types = {}
 	local force_visible = self:is_special_state() or self.is_emoting
 
@@ -571,10 +581,10 @@ ThirdPersonEquipmentExtension.add_all = function(self)
 			if is_engineer_minigun_slot(slot_name, slot) then
 				self.career_skill_weapon_item_type = slot.item_data.item_type
 			end
-			mod:echo(slot_name)
+			-- mod:echo(slot_name)
 
 			if self.show_pickups ~= true then
-				mod:echo("pickups not shown")
+				-- mod:echo("pickups not shown")
 			end
 		end
     end
@@ -663,13 +673,9 @@ ThirdPersonEquipmentExtension.add_trinket = function(self, player_unit)
 end
 
 ThirdPersonEquipmentExtension.set_trinket_visibility = function(self, trinket_unit)
-	local hide = not self.show
 	if Unit.alive(trinket_unit) then
-		if self:is_special_state() then
-			Unit.set_unit_visibility(trinket_unit, true)
-		else
-			Unit.set_unit_visibility(trinket_unit, self.show)
-		end
+		local visible = mod:is_career_enabled(self:career_name()) and (self:is_special_state() or self.show)
+		Unit.set_unit_visibility(trinket_unit, visible)
 	end
 end
 

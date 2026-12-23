@@ -2,7 +2,7 @@ local mod = get_mod("third_person_equipment")
 
 
 --[[
-	Third person equipment
+	Third Person Equipment Redux
 		- Shows equipped items on characters
 		- Works with player and bots
 
@@ -17,6 +17,28 @@ mod:dofile("scripts/mods/third_person_equipment/preset_manager")
 mod:dofile("scripts/mods/third_person_equipment/file_export")
 
 mod.extensions = {}
+local disabled_careers = mod:get("disabled_careers") or {}
+
+function mod:is_career_enabled(name)
+    return not disabled_careers[name]
+end
+
+function mod:set_career_visibility(name, enabled)
+    if enabled then
+        disabled_careers[name] = nil
+    else
+        disabled_careers[name] = true
+    end
+
+    self:set("disabled_careers", disabled_careers)
+    for unit, extension in pairs(self.extensions) do
+        if Unit.alive(unit) and extension:career_name() == name then
+            extension:set_equipment_visibility()
+        end
+    end
+    self:refresh_preview_visibility(name)
+end
+
 mod.spawned_units = mod:persistent_table("spawned_units", {})
 
 --tables used as queues for the mod to use to bypass funky exectuion order of 
@@ -65,7 +87,7 @@ function mod.update()
 				inventory_extension.tpe_extension:queue_add_all()
 
 				mod.tpe_unit_init_queue[index] = nil
-				mod:echo("TPE init for:		"..tostring(unit))
+				-- mod:echo("TPE init for:		"..tostring(unit))
 			end
 		end
 	end
@@ -96,10 +118,10 @@ function mod.set_camera_lock(locked)
 
 	if camera_locked then
 		Managers.input:block_device_except_service(nil, "mouse", 1)
-		mod:echo("cam locked")
+		-- mod:echo("cam locked")
 	else
 		Managers.input:device_unblock_all_services("mouse")
-		mod:echo("cam unlocked")
+		-- mod:echo("cam unlocked")
 	end
 end
 
@@ -214,10 +236,10 @@ end)
 mod.on_setting_changed = function(setting_name)
 
 	if setting_name == "setting_show_pickups" then
-		mod:echo("pickup setting changed")
+		-- mod:echo("pickup setting changed")
 		mod:delete_all_units()
     	mod:reload_extensions()
-        mod:echo("Reloaded")
+        -- mod:echo("Reloaded")
 	end
 end
 	
@@ -245,7 +267,7 @@ local add_equipment = function(self, slot_name, item_data)
 		end
 		self.tpe_extension:add_trinket(self.tpe_extension.unit)
 	else
-		mod:echo("add_equipment not executed")
+		-- mod:echo("add_equipment not executed")
 	end
 end
 
@@ -259,7 +281,7 @@ mod.on_enabled = function(initial_call)
 			--mod:echo('all inv hooked')
         end
     end
-	mod:echo("hooking inv after enable")
+	-- mod:echo("hooking inv after enable")
 end
 
 --[[
@@ -297,7 +319,7 @@ local function equip_deus_potion(pickup_name)
 	local pickup = deus_potions and deus_potions[pickup_name]
 
 	if not pickup then
-		mod:echo("Unknown Deus potion: " .. pickup_name)
+		-- mod:echo("Unknown Deus potion: " .. pickup_name)
 		return
 	end
 
@@ -315,14 +337,14 @@ local function equip_deus_potion(pickup_name)
 	for _, asset in ipairs({unit_name, unit_name .. "_3p"}) do
 		if not Application.can_get("unit", asset) then
 			if not Application.can_get("package", asset) then
-				mod:echo("Potion asset unavailable: " .. asset)
+				-- mod:echo("Potion asset unavailable: " .. asset)
 				return
 			end
 			Managers.package:load(asset, package_reference, nil, false)
 		end
 
 		if not Application.can_get("unit", asset) then
-			mod:echo("Potion asset failed to load: " .. asset)
+			-- mod:echo("Potion asset failed to load: " .. asset)
 			return
 		end
 	end
@@ -342,7 +364,7 @@ local function equip_deus_potion(pickup_name)
 		extension:queue_add_all()
 	end
 
-	mod:echo("Equipped: " .. pickup.item_name)
+	-- mod:echo("Equipped: " .. pickup.item_name)
 end
 
 mod.equip_deus_potion = equip_deus_potion

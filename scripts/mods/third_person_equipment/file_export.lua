@@ -270,7 +270,7 @@ end
 mod.export_mesh_definition = function(mesh_name)
 
     if not io or not io.open then
-        mod:echo("File access is unavailable.")
+        -- mod:echo("File access is unavailable.")
         return
     end
 
@@ -281,11 +281,11 @@ mod.export_mesh_definition = function(mesh_name)
 
     if success then
 
-        mod:echo("Definition exported to: " .. result)
+        -- mod:echo("Definition exported to: " .. result)
 
     else
 
-        mod:echo("Export failed: " .. tostring(result))
+        -- mod:echo("Export failed: " .. tostring(result))
 
     end
 end

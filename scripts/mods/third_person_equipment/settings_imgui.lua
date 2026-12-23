@@ -249,7 +249,7 @@ end
 
 function settings_menu.get_equip_info(self)
 
-    mod:echo("start get equip")
+    -- mod:echo("start get equip")
     self.career_name, self.item_melee_type, self.item_ranged_type, self.item_melee_r, self.item_melee_l, self.item_ranged_r, self.item_ranged_l, self.item_trinket, self.mesh_name, self.skin_name, self.item_career_skill_type, self.player_unit = get_cur_equip()
     self.item_health, self.item_potion, self.item_grenade = nil
     self.item_health, self.item_potion, self.item_grenade, self.item_health_type, self.item_potion_type, self.item_grenade_type, self.item_grenade_r, self.item_grenade_l, self.item_health_r, self.item_health_l, self.item_potion_r, self.item_potion_l = get_cur_pick()
@@ -258,9 +258,9 @@ function settings_menu.get_equip_info(self)
     -- check if mesh is in table, else write it
 
     if lookup(mod.equipment, self.mesh_name) == nil then
-        mod:echo("mesh doesnt exist")
+        -- mod:echo("mesh doesnt exist")
         mod.equipment[self.mesh_name] = {}
-        mod:echo("empty table set")
+        -- mod:echo("empty table set")
 
         mod.equipment[self.mesh_name][self.item_melee_type] = {}
         mod.equipment[self.mesh_name][self.item_ranged_type] = {}
@@ -349,10 +349,10 @@ function settings_menu.get_equip_info(self)
         end
         
 
-        mod:echo("mod.equipment appended with skin_mesh")
+        -- mod:echo("mod.equipment appended with skin_mesh")
 
     else
-        mod:echo("looking for weapon")
+        -- mod:echo("looking for weapon")
 
         if lookup(mod.equipment[self.mesh_name], self.item_ranged_type) == nil then
 
@@ -373,10 +373,10 @@ function settings_menu.get_equip_info(self)
                 angle = {0, 0, 0}
                 }
             end
-            mod:echo("mod.equipment appended ranged weapon")
+            -- mod:echo("mod.equipment appended ranged weapon")
 
         else
-            mod:echo("ranged weapon already set")
+            -- mod:echo("ranged weapon already set")
         end
 
         if lookup(mod.equipment[self.mesh_name], self.item_melee_type) == nil then
@@ -398,10 +398,10 @@ function settings_menu.get_equip_info(self)
                 angle = {0, 0, 0}
                 }
             end
-            mod:echo("mod.equipment appended melee weapon")
+            -- mod:echo("mod.equipment appended melee weapon")
 
         else
-            mod:echo("melee weapon already set")
+            -- mod:echo("melee weapon already set")
         end
 
         if lookup(mod.equipment[self.mesh_name], self.item_health) == nil then
@@ -423,10 +423,10 @@ function settings_menu.get_equip_info(self)
                 angle = {0, 0, 0}
                 }
             end
-            mod:echo("mod.equipment appended health item")
+            -- mod:echo("mod.equipment appended health item")
 
         else
-            mod:echo("health item already set")
+            -- mod:echo("health item already set")
         end
 
         
@@ -439,10 +439,10 @@ function settings_menu.get_equip_info(self)
                 angle = {0, 0, 0}
                 }
             
-            mod:echo("mod.equipment appended potion item")
+            -- mod:echo("mod.equipment appended potion item")
 
         else
-            mod:echo("potion item already set")
+            -- mod:echo("potion item already set")
         end
 
         if lookup(mod.equipment[self.mesh_name], self.item_grenade) == nil then
@@ -464,10 +464,10 @@ function settings_menu.get_equip_info(self)
                 angle = {0, 0, 0}
                 }
             end
-            mod:echo("mod.equipment appended grenade item")
+            -- mod:echo("mod.equipment appended grenade item")
 
         else
-            mod:echo("grenade item already set")
+            -- mod:echo("grenade item already set")
         end
 
     end
@@ -476,10 +476,18 @@ function settings_menu.get_equip_info(self)
         ensure_career_skill_placement(self.mesh_name, self.item_career_skill_type)
     end
 
-    mod:echo("got all equip")
+    -- mod:echo("got all equip")
     
 end
 
+
+local visibility_heroes = {
+    { profile = "empire_soldier", name = "Markus Kruber" },
+    { profile = "dwarf_ranger", name = "Bardin Goreksson" },
+    { profile = "wood_elf", name = "Kerillian" },
+    { profile = "witch_hunter", name = "Victor Saltzpyre" },
+    { profile = "bright_wizard", name = "Sienna Fuegonasus" },
+}
 
 function settings_menu.open(self)
     
@@ -512,13 +520,37 @@ function settings_menu.capture_input()
     Imgui.enable_imgui_input_system(Imgui.MOUSE)
 end
 
+local function draw_visibility(self)
+    local state = mod:is_career_enabled(self.career_name) and "[ON] " or "[OFF] "
+    if Imgui.begin_combo("Equipment visibility", state .. Localize(self.career_name)) then
+        for index, hero in ipairs(visibility_heroes) do
+            if index > 1 then
+                Imgui.separator()
+            end
+            Imgui.text(hero.name)
+            local profile = SPProfiles[FindProfileIndex(hero.profile)]
+            for _, career in ipairs(profile.careers) do
+                local name = career.name
+                local enabled = mod:is_career_enabled(name)
+                local checked = Imgui.checkbox(Localize(name) .. "##tpe_" .. name, enabled)
+                if checked ~= enabled then
+                    mod:set_career_visibility(name, checked)
+                end
+            end
+        end
+        Imgui.end_combo()
+    end
+    Imgui.separator()
+end
+
 function settings_menu.draw(self)
 
-    Imgui.begin_window("Third Person Equipment - Settings")
+    Imgui.begin_window("Third Person Equipment Redux - Settings")
     Imgui.spacing()
 
     
     mod.draw_preset_menu()
+    draw_visibility(self)
 
     local _player_nodes = Unit.bones(self.player_unit)
 
@@ -615,7 +647,7 @@ function settings_menu.draw(self)
                             source = node_melee_r 
                         },
                     } 
-                    mod:echo("node: "..node_melee_r)
+                    -- mod:echo("node: "..node_melee_r)
                 end
 
                 Imgui.tree_pop()
@@ -702,7 +734,7 @@ function settings_menu.draw(self)
                             source = node_melee_l 
                         },
                     } 
-                    mod:echo("node: "..node_melee_l)
+                    -- mod:echo("node: "..node_melee_l)
                 end
 
                 Imgui.tree_pop()
@@ -798,7 +830,7 @@ function settings_menu.draw(self)
                             source = node_ranged_r 
                         },
                     } 
-                    mod:echo("node: "..node_ranged_r)
+                    -- mod:echo("node: "..node_ranged_r)
                 end
 
                 Imgui.tree_pop()
@@ -885,7 +917,7 @@ function settings_menu.draw(self)
                             source = node_ranged_l 
                         },
                     } 
-                    mod:echo("node: "..node_ranged_l)
+                    -- mod:echo("node: "..node_ranged_l)
                 end
 
                 Imgui.tree_pop()
@@ -1101,7 +1133,7 @@ function settings_menu.draw(self)
                             source = node_health_l 
                         },
                     } 
-                    mod:echo("node: "..node_health_l)
+                    -- mod:echo("node: "..node_health_l)
                 end
 
                 Imgui.tree_pop()
@@ -1185,7 +1217,7 @@ function settings_menu.draw(self)
                             source = node_health_r 
                         },
                     } 
-                    mod:echo("node: "..node_health_r)
+                    -- mod:echo("node: "..node_health_r)
                 end
 
                 Imgui.tree_pop()
@@ -1256,7 +1288,7 @@ function settings_menu.draw(self)
                 placement.attachement_nodes = {
                     {target = 0, source = node},
                 }
-                mod:echo("node: " .. node)
+                -- mod:echo("node: " .. node)
             end
 
             Imgui.tree_pop()
@@ -1334,7 +1366,7 @@ function settings_menu.draw(self)
                             source = node_grenade_l 
                         },
                     } 
-                    mod:echo("node: "..node_grenade_l)
+                    -- mod:echo("node: "..node_grenade_l)
                 end
 
                 Imgui.tree_pop()
@@ -1412,7 +1444,7 @@ function settings_menu.draw(self)
                             source = node_grenade_r
                         },
                     } 
-                    mod:echo("node: "..node_grenade_r)
+                    -- mod:echo("node: "..node_grenade_r)
                 end
 
                 Imgui.tree_pop()
@@ -1469,6 +1501,7 @@ function settings_menu.draw(self)
         mod.equip_deus_potion(selected_deus_potion)
     end
 
+    --[[ Debug print controls
     if Imgui.button("Print Pretty by Mesh") then
         settings_menu.print_by_mesh(self.mesh_name)
     end
@@ -1480,12 +1513,13 @@ function settings_menu.draw(self)
     if Imgui.button("Print Pretty whole config table") then
         settings_menu.print_settings()
     end
+    --]]
 
     mod.draw_export_button(self.mesh_name)
 
     if Imgui.button("Reload") then
         mod:reload_extensions()
-        mod:echo("Reloaded")
+        -- mod:echo("Reloaded")
     end
     
     if _changed == true then

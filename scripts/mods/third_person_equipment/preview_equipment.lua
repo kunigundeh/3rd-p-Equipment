@@ -14,6 +14,13 @@ local function is_hero_preview(previewer)
     return HERO_PREVIEW_IDS[previewer.unique_id] == true
 end
 
+local previews = setmetatable({}, { __mode = "k" })
+
+local function equipment_visible(previewer)
+    previews[previewer] = true
+    return previewer.character_unit_visible == true and mod:is_career_enabled(previewer._current_career_name)
+end
+
 local function mesh_name(previewer)
     local skin_data = previewer.character_unit_skin_data
     local attachment = skin_data and skin_data.third_person_attachment
@@ -92,9 +99,7 @@ local function apply_preview_weapon_placements(previewer, item_name, spawn_data)
             if hand and Unit.alive(unit) then
                 apply_equipment_placement(previewer, item_name, item_type, hand, unit, default_nodes)
 
-                if previewer.character_unit_visible then
-                    Unit.set_unit_visibility(unit, true)
-                end
+                Unit.set_unit_visibility(unit, equipment_visible(previewer))
             end
         end
     end
@@ -151,7 +156,7 @@ local function request_preview_trinket(previewer, item_name)
     end
 
     if not package_name or package_name == "" then
-        mod:echo("TPE preview: no unit configured for trinket " .. tostring(item_name))
+        -- mod:echo("TPE preview: no unit configured for trinket " .. tostring(item_name))
 
         return
     end
@@ -203,7 +208,7 @@ local function spawn_preview_trinket(previewer)
 
     if not attachment_nodes or not attachment_offset or not attachment_angle then
         if not previewer._tpe_preview_trinket_error_reported then
-            mod:echo("TPE preview: incomplete trinket placement for mesh " .. tostring(current_mesh_name))
+            -- mod:echo("TPE preview: incomplete trinket placement for mesh " .. tostring(current_mesh_name))
             previewer._tpe_preview_trinket_error_reported = true
         end
 
@@ -235,7 +240,7 @@ local function spawn_preview_trinket(previewer)
     )
 
     Unit.set_local_rotation(unit, 0, rotation)
-    Unit.set_unit_visibility(unit, previewer.character_unit_visible == true)
+    Unit.set_unit_visibility(unit, equipment_visible(previewer))
 
     previewer._tpe_preview_trinket_unit = unit
 end
@@ -251,10 +256,13 @@ local function install_preview_hooks()
 
     mod:hook_safe(MenuWorldPreviewer, "_spawn_item", apply_preview_weapon_placements)
 
-    mod:hook_safe(MenuWorldPreviewer, "_set_character_visibility", function(previewer, visible)
+    local function update_visibility(previewer, visible)
         if not is_hero_preview(previewer) then
             return
         end
+
+        previews[previewer] = true
+        visible = visible and mod:is_career_enabled(previewer._current_career_name)
 
         for slot_index, slot_units in pairs(previewer._equipment_units) do
             local slot = InventorySettings.slots_by_slot_index[slot_index]
@@ -273,7 +281,10 @@ local function install_preview_hooks()
         if trinket_unit and Unit.alive(trinket_unit) then
             Unit.set_unit_visibility(trinket_unit, visible)
         end
-    end)
+    end
+
+    mod:hook_safe(MenuWorldPreviewer, "_set_character_visibility", update_visibility)
+    mod.update_preview_visibility = update_visibility
 
     mod:hook_safe(MenuWorldPreviewer, "equip_item", function(previewer, item_name, slot)
         if slot and slot.name == "slot_trinket_1" then
@@ -290,10 +301,19 @@ local function install_preview_hooks()
     mod:hook(MenuWorldPreviewer, "clear_units", function(func, previewer, ...)
         if is_hero_preview(previewer) then
             clear_preview_trinket(previewer)
+            previews[previewer] = nil
         end
 
         return func(previewer, ...)
     end)
+end
+
+function mod:refresh_preview_visibility(name)
+    for previewer in pairs(previews) do
+        if previewer._current_career_name == name and Unit.alive(previewer.character_unit) then
+            mod.update_preview_visibility(previewer, previewer.character_unit_visible == true)
+        end
+    end
 end
 
 if MenuWorldPreviewer then

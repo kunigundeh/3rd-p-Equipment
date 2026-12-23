@@ -148,7 +148,7 @@ local function save_presets()
 
             if result and result.error then
                 status = "Preset save failed."
-                mod:echo(status)
+                -- mod:echo(status)
             else
                 status = "Preset save completed."
             end
@@ -342,16 +342,16 @@ local function save_new_preset()
 end
 
 --------------------------------------------------
--- Overwrite selected preset
+-- Save the loaded preset, even if another entry is highlighted.
 --------------------------------------------------
 
-local function overwrite_selected_preset()
+local function save_active_preset()
 
     if is_busy() or not initialized then
         return
     end
 
-    local name = selected_preset
+    local name = saved_data.active_preset
 
     if name == DEFAULT_NAME then
         status = "Default cannot be overwritten."
@@ -365,12 +365,7 @@ local function overwrite_selected_preset()
 
     saved_data.presets[name] = capture_config()
 
-    -- The overwritten preset now represents
-    -- the configuration currently in use.
-
-    saved_data.active_preset = name
-
-    status = "Overwritten: " .. name
+    status = "Saved: " .. name
 
     save_presets()
 end
@@ -501,18 +496,21 @@ Imgui.text("Apply on load: " .. tostring(apply_on_load)) ]]
     -- Custom preset operations
     ----------------------------------------------
 
-    if selected_preset ~= DEFAULT_NAME then
+    if saved_data.active_preset ~= DEFAULT_NAME then
 
         Imgui.same_line()
 
-        if Imgui.button("Overwrite preset") then
+        if Imgui.button("Save") then
 
-            overwrite_selected_preset()
+            save_active_preset()
 
             Imgui.separator()
             return
         end
 
+    end
+
+    if selected_preset ~= DEFAULT_NAME then
         Imgui.same_line()
 
         if Imgui.button("Delete preset") then
@@ -543,7 +541,7 @@ Imgui.text("Apply on load: " .. tostring(apply_on_load)) ]]
     -- Create preset
     ----------------------------------------------
 
-    if Imgui.button("Save as new preset") then
+    if Imgui.button("Save as") then
 
         save_new_preset()
 

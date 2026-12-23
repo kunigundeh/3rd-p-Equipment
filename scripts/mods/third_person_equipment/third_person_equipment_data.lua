@@ -1,12 +1,12 @@
 local mod = get_mod("third_person_equipment")
 --[[ 
-  Third person equipment data
+  Third Person Equipment Redux data
 	
 	Authors: grasmann, kunigundeh, dalo_kraff
 --]]
 
 return {
-    name = "Third Person Equipment",
+    name = "Third Person Equipment Redux",
     description = mod:localize("mod_description"),
     is_togglable = true,
     allow_rehooking = true,
@@ -34,8 +34,7 @@ return {
             {
                 setting_id = "setting_show_pickups",
                 type = "checkbox",
-                default_value = true,
-                title = "Show Pickup Items"
+                default_value = true
             }
 
         }
