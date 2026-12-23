@@ -1515,7 +1515,7 @@ function settings_menu.draw(self)
     end
     --]]
 
-    mod.draw_export_button(self.mesh_name)
+    -- mod.draw_export_button(self.mesh_name)
 
     if Imgui.button("Reload") then
         mod:reload_extensions()

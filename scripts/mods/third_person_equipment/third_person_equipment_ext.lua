@@ -514,7 +514,14 @@ ThirdPersonEquipmentExtension.add_item_to_slot = function(self, slot_name, item_
 	end
 
 	if left_hand_unit_name then
-		local left_attach_tisch = weapon_template.left_hand_attachment_node_linking.third_person.unwielded
+		local left_link = weapon_template.left_hand_attachment_node_linking
+		if item_type == "we_javelin" then
+			-- Match the inventory preview's unwielded ammo model and attachment.
+			left_hand_unit_name = skin_data.ammo_unit or item_data.ammo_unit or left_hand_unit_name
+			left_link = weapon_template.ammo_data.ammo_unit_attachment_node_linking
+		end
+
+		local left_attach_tisch = left_link.third_person.unwielded
 		local left_unit = self:spawn(left_hand_unit_name .. "_3p", left_attach_tisch, "left", item_type, item_name, skin_name)
 
 		
