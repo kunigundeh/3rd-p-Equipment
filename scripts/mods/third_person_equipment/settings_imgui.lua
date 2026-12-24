@@ -1415,7 +1415,7 @@ function settings_menu.draw(self)
     --[[
     Imgui.separator()
     mod.draw_export_button(self.mesh_name)
-    
+    ]]--
     if changed_placement then
         local extension = mod.extensions[self.player_unit]
         if extension then
@@ -1423,7 +1423,7 @@ function settings_menu.draw(self)
         end
         mod:refresh_preview_placements(self.mesh_name, changed_placement)
     end
-    ]]--
+    
 
     Imgui.end_window()
 end
