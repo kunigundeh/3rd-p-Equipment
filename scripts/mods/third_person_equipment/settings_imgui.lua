@@ -9,6 +9,39 @@ mod:dofile("scripts/mods/third_person_equipment/equipment_settings")
 local _node_melee_r, _node_melee_l, _node_ranged_r, _node_ranged_l, _node_career_skill_r
 local _node_health_r, _node_health_l, _node_potion_l, _node_grenade_r, _node_grenade_l
 
+--helpers
+
+local function header(text, tooltip)
+    Imgui.spacing()
+    Imgui.set_window_font_scale(1.15)
+    Imgui.text_colored(text:upper(), 230, 180, 80, 255)
+    Imgui.set_window_font_scale(1.0)
+
+    if tooltip and Imgui.is_item_hovered() then
+        Imgui.begin_tool_tip()
+        Imgui.text(tooltip)
+        Imgui.end_tool_tip()
+    end
+
+    Imgui.separator()
+end
+
+---
+--[[
+local function text_disabled(text)
+    Imgui.text_colored(text, 130, 130, 130, 255)
+end
+--]]
+local function text_disabled(text, tooltip)
+    Imgui.text_colored(text, 130, 130, 130, 255)
+
+    if tooltip and Imgui.is_item_hovered() then
+        Imgui.begin_tool_tip()
+        Imgui.text(tooltip)
+        Imgui.end_tool_tip()
+    end
+end
+
 local function ensure_transform(placement)
     if not placement.offset then placement.offset = {} end
     if not placement.angle then placement.angle = {} end
@@ -223,6 +256,16 @@ function settings_menu.get_equip_info(self)
     self.item_health, self.item_potion, self.item_grenade, self.item_health_type, self.item_potion_type, self.item_grenade_type, self.item_grenade_r, self.item_grenade_l, self.item_health_r, self.item_health_l, self.item_potion_r, self.item_potion_l = get_cur_pick()
     self.item_potion_placement = mod.get_placement_key(self.item_potion_type, self.item_potion)
    
+    local trinket = mod.trinkets[self.mesh_name]
+    if not trinket then
+        trinket = {}
+        mod.trinkets[self.mesh_name] = trinket
+    end
+    if not trinket.attachement_nodes or not trinket.attachement_nodes[1] then
+        trinket.attachement_nodes = table.clone(AttachmentNodeLinking.trophies.hanging.slot_trinket_1, true)
+    end
+    ensure_transform(trinket)
+
     local mesh = mod.equipment[self.mesh_name]
     if not mesh then
         mesh = {}
@@ -402,6 +445,7 @@ function settings_menu.set_attachment_node(self, placement, source)
     else
         placement.attachement_nodes = { { target = 0, source = source } }
     end
+    mod:refresh_preview_placements(self.mesh_name, placement, true)
 end
 
 local function draw_trinket_node(self, placement)
@@ -446,23 +490,36 @@ function settings_menu.draw(self)
     Imgui.spacing()
 
     
+    local changed_placement
     mod.draw_preset_menu()
-    draw_visibility(self)
+    
 
     if self.node_equipment ~= mod.equipment[self.mesh_name] then
         sync_weapon_nodes(self)
+        mod:refresh_preview_placements()
     end
     local _player_nodes = self.player_nodes
 
-    Imgui.text("Career: " .. self.career_name)
-    Imgui.separator()
+    
     Imgui.spacing()
 
     --Loadout
 
-    Imgui.text("Loadout: ")
+    header("Loadout: ", "Current equipment and pickups for the selected career.")
     Imgui.spacing()
     Imgui.spacing()
+    text_disabled("(Position and Rotation values are offsets relative to the attachment node.)", "Tip: Try a matching node first for the desired position, then adjust offsets as needed.")
+    
+    Imgui.spacing()
+    Imgui.spacing()
+    Imgui.separator()
+    Imgui.spacing()
+    Imgui.text("Weapons & Trinkets:")
+    Imgui.spacing()
+    Imgui.spacing()
+
+
+
     Imgui.tree_push("Tree_Weapons")
 
     -- Weapon 1 --done
@@ -485,7 +542,7 @@ function settings_menu.draw(self)
             mod.equipment[self.mesh_name][self.item_melee_type][self.item_melee_r].offset[3] = melee_z_r
 
             if Imgui.is_item_active() == true then 
-                _changed = Imgui.is_item_active()
+                changed_placement = mod.equipment[self.mesh_name][self.item_melee_type][self.item_melee_r]
             end
             
             Imgui.spacing()
@@ -505,7 +562,7 @@ function settings_menu.draw(self)
             mod.equipment[self.mesh_name][self.item_melee_type][self.item_melee_r].angle[3] = melee_r3_r
             
             if Imgui.is_item_active() == true then 
-                _changed = Imgui.is_item_active()
+                changed_placement = mod.equipment[self.mesh_name][self.item_melee_type][self.item_melee_r]
             end
 
             Imgui.spacing()
@@ -518,7 +575,7 @@ function settings_menu.draw(self)
             mod.equipment[self.mesh_name][self.item_melee_type][self.item_melee_r].scale = _scale_melee_r / 100
             
             if Imgui.is_item_active() == true then 
-                _changed = Imgui.is_item_active()
+                changed_placement = mod.equipment[self.mesh_name][self.item_melee_type][self.item_melee_r]
             end
             -- Nodes m r 
 
@@ -564,7 +621,7 @@ function settings_menu.draw(self)
             mod.equipment[self.mesh_name][self.item_melee_type][self.item_melee_l].offset[3] = melee_z_l
         
             if Imgui.is_item_active() == true then 
-                _changed = Imgui.is_item_active()
+                changed_placement = mod.equipment[self.mesh_name][self.item_melee_type][self.item_melee_l]
             end
             
             Imgui.spacing()
@@ -581,7 +638,7 @@ function settings_menu.draw(self)
             mod.equipment[self.mesh_name][self.item_melee_type][self.item_melee_l].angle[3] = melee_r3_l
 
             if Imgui.is_item_active() == true then 
-                _changed = Imgui.is_item_active()
+                changed_placement = mod.equipment[self.mesh_name][self.item_melee_type][self.item_melee_l]
             end
             
 
@@ -595,7 +652,7 @@ function settings_menu.draw(self)
             mod.equipment[self.mesh_name][self.item_melee_type][self.item_melee_l].scale = _scale_melee_l / 100
 
             if Imgui.is_item_active() == true then 
-                _changed = Imgui.is_item_active()
+                changed_placement = mod.equipment[self.mesh_name][self.item_melee_type][self.item_melee_l]
             end
 
             -- Nodes m l 
@@ -650,7 +707,7 @@ function settings_menu.draw(self)
             mod.equipment[self.mesh_name][self.item_ranged_type][self.item_ranged_r].offset[3] = ranged_z_r
             
             if Imgui.is_item_active() == true then 
-                _changed = Imgui.is_item_active()
+                changed_placement = mod.equipment[self.mesh_name][self.item_ranged_type][self.item_ranged_r]
             end
 
             Imgui.spacing()
@@ -669,7 +726,7 @@ function settings_menu.draw(self)
             mod.equipment[self.mesh_name][self.item_ranged_type][self.item_ranged_r].angle[3] = ranged_r3_r
             
             if Imgui.is_item_active() == true then 
-                _changed = Imgui.is_item_active()
+                changed_placement = mod.equipment[self.mesh_name][self.item_ranged_type][self.item_ranged_r]
             end
             
             Imgui.spacing()
@@ -681,7 +738,7 @@ function settings_menu.draw(self)
             mod.equipment[self.mesh_name][self.item_ranged_type][self.item_ranged_r].scale = _scale_ranged_r / 100
             
             if Imgui.is_item_active() == true then 
-                _changed = Imgui.is_item_active()
+                changed_placement = mod.equipment[self.mesh_name][self.item_ranged_type][self.item_ranged_r]
             end
 
             Imgui.spacing()
@@ -729,7 +786,7 @@ function settings_menu.draw(self)
             mod.equipment[self.mesh_name][self.item_ranged_type][self.item_ranged_l].offset[3] = ranged_z_l
             
             if Imgui.is_item_active() == true then 
-                _changed = Imgui.is_item_active()
+                changed_placement = mod.equipment[self.mesh_name][self.item_ranged_type][self.item_ranged_l]
             end
             
             
@@ -747,7 +804,7 @@ function settings_menu.draw(self)
             mod.equipment[self.mesh_name][self.item_ranged_type][self.item_ranged_l].angle[3] = ranged_r3_l
             
             if Imgui.is_item_active() == true then 
-                _changed = Imgui.is_item_active()
+                changed_placement = mod.equipment[self.mesh_name][self.item_ranged_type][self.item_ranged_l]
             end
             
             Imgui.spacing()
@@ -759,7 +816,7 @@ function settings_menu.draw(self)
             mod.equipment[self.mesh_name][self.item_ranged_type][self.item_ranged_l].scale = _scale_ranged_l / 100
             
             if Imgui.is_item_active() == true then 
-                _changed = Imgui.is_item_active()
+                changed_placement = mod.equipment[self.mesh_name][self.item_ranged_type][self.item_ranged_l]
             end
 
             Imgui.spacing()
@@ -813,7 +870,7 @@ function settings_menu.draw(self)
         minigun_data.offset[3] = minigun_z
 
         if Imgui.is_item_active() == true then
-            _changed = true
+            changed_placement = minigun_data
         end
 
         Imgui.spacing()
@@ -829,7 +886,7 @@ function settings_menu.draw(self)
         minigun_data.angle[3] = minigun_angle_z
 
         if Imgui.is_item_active() == true then
-            _changed = true
+            changed_placement = minigun_data
         end
 
         Imgui.spacing()
@@ -839,7 +896,7 @@ function settings_menu.draw(self)
         minigun_data.scale = minigun_scale / 100
 
         if Imgui.is_item_active() == true then
-            _changed = true
+            changed_placement = minigun_data
         end
 
         if Imgui.tree_node("Minigun attachment node", false) then
@@ -879,7 +936,7 @@ function settings_menu.draw(self)
         mod.trinkets[self.mesh_name].offset[3] = trinket_z
         
         if Imgui.is_item_active() == true then 
-            _changed = Imgui.is_item_active()
+            changed_placement = mod.trinkets[self.mesh_name]
         end
         
 
@@ -897,7 +954,7 @@ function settings_menu.draw(self)
         mod.trinkets[self.mesh_name].angle[3] = trinket_r3
         
         if Imgui.is_item_active() == true then 
-            _changed = Imgui.is_item_active()
+            changed_placement = mod.trinkets[self.mesh_name]
         end
         
         draw_trinket_node(self, mod.trinkets[self.mesh_name])
@@ -907,6 +964,8 @@ function settings_menu.draw(self)
 
     Imgui.tree_pop()
       
+    Imgui.spacing()
+    Imgui.spacing()
     Imgui.spacing()
     Imgui.separator()
     Imgui.spacing()
@@ -941,7 +1000,7 @@ function settings_menu.draw(self)
             mod.equipment[self.mesh_name][self.item_health][self.item_health_l].offset[3] = health_z_l
             
             if Imgui.is_item_active() == true then 
-                _changed = Imgui.is_item_active()
+                changed_placement = mod.equipment[self.mesh_name][self.item_health][self.item_health_l]
             end
             
             Imgui.spacing()
@@ -959,7 +1018,7 @@ function settings_menu.draw(self)
             mod.equipment[self.mesh_name][self.item_health][self.item_health_l].angle[3] = health_r3_l
             
             if Imgui.is_item_active() == true then 
-                _changed = Imgui.is_item_active()
+                changed_placement = mod.equipment[self.mesh_name][self.item_health][self.item_health_l]
             end
             
 
@@ -1017,7 +1076,7 @@ function settings_menu.draw(self)
             mod.equipment[self.mesh_name][self.item_health][self.item_health_r].offset[3] = health_z_r
             
             if Imgui.is_item_active() == true then 
-                _changed = Imgui.is_item_active()
+                changed_placement = mod.equipment[self.mesh_name][self.item_health][self.item_health_r]
             end
             
             Imgui.spacing()
@@ -1035,7 +1094,7 @@ function settings_menu.draw(self)
             mod.equipment[self.mesh_name][self.item_health][self.item_health_r].angle[3] = health_r3_r
             
             if Imgui.is_item_active() == true then 
-                _changed = Imgui.is_item_active()
+                changed_placement = mod.equipment[self.mesh_name][self.item_health][self.item_health_r]
             end
             
 
@@ -1087,7 +1146,7 @@ function settings_menu.draw(self)
             "Position Potion", offset[1], offset[2], offset[3], -0.5, 0.5
         )
         if Imgui.is_item_active() then
-            _changed = true
+            changed_placement = placement
         end
 
         Imgui.spacing()
@@ -1097,7 +1156,7 @@ function settings_menu.draw(self)
             "Rotation Potion", angle[1], angle[2], angle[3], -math.pi, math.pi
         )
         if Imgui.is_item_active() then
-            _changed = true
+            changed_placement = placement
         end
 
         Imgui.spacing()
@@ -1141,7 +1200,7 @@ function settings_menu.draw(self)
             mod.equipment[self.mesh_name][self.item_grenade][self.item_grenade_l].offset[3] = grenade_z_l
             
             if Imgui.is_item_active() == true then 
-                _changed = Imgui.is_item_active()
+                changed_placement = mod.equipment[self.mesh_name][self.item_grenade][self.item_grenade_l]
             end
             
             Imgui.spacing()
@@ -1159,7 +1218,7 @@ function settings_menu.draw(self)
             mod.equipment[self.mesh_name][self.item_grenade][self.item_grenade_l].angle[3] = grenade_r3_l
             
             if Imgui.is_item_active() == true then 
-                _changed = Imgui.is_item_active()
+                changed_placement = mod.equipment[self.mesh_name][self.item_grenade][self.item_grenade_l]
             end
             
 
@@ -1210,7 +1269,7 @@ function settings_menu.draw(self)
             mod.equipment[self.mesh_name][self.item_grenade][self.item_grenade_r].offset[3] = grenade_z_r
             
             if Imgui.is_item_active() == true then 
-                _changed = Imgui.is_item_active()
+                changed_placement = mod.equipment[self.mesh_name][self.item_grenade][self.item_grenade_r]
             end
             
             Imgui.spacing()
@@ -1228,7 +1287,7 @@ function settings_menu.draw(self)
             mod.equipment[self.mesh_name][self.item_grenade][self.item_grenade_r].angle[3] = grenade_r3_r
             
             if Imgui.is_item_active() == true then 
-                _changed = Imgui.is_item_active()
+                changed_placement = mod.equipment[self.mesh_name][self.item_grenade][self.item_grenade_r]
             end
             
 
@@ -1278,22 +1337,34 @@ function settings_menu.draw(self)
     Imgui.separator()
     Imgui.spacing()
 
-    Imgui.text("Equipment Info:")
+    Imgui.text("Info:")
+    Imgui.text("Career: " .. self.career_name)
     Imgui.text("Mesh: " .. self.mesh_name)
     Imgui.text("Skin: " .. self.skin_name)
 
     Imgui.separator()
     Imgui.spacing()
 
-    Imgui.text("Camera:")
-    if Imgui.button("Toggle Camera") then
-        mod.toggle_camera_lock()
-    end
-    Imgui.text("!! Set Keybind for cam toggle in Mod-Menu !!")
+    
+    header("Development and Emergency:", "These are tools for development and emergency situations. Use with caution.")
 
-    Imgui.separator()
     Imgui.spacing()
-    Imgui.text("Development:")
+    Imgui.spacing()
+
+    -- With tooltip:
+    text_disabled(
+        "Make all equipment invisible for the selected career in an emergency.",
+        "For example when Kruber's spear is up his bum in a way he might or might not enjoy and you can't adjust immediately during gameplay"
+    )
+
+    draw_visibility(self)
+
+    Imgui.spacing()
+    Imgui.spacing()
+    text_disabled(
+        "Equip a deus potion for the selected career for position testing.",
+        "Spawns directly into the inventory for technical reasons"
+    )
 
     if Imgui.begin_combo("deus_potion", selected_deus_potion) then
         for _, pickup_name in ipairs(mod.deus_potion_names) do
@@ -1322,20 +1393,37 @@ function settings_menu.draw(self)
     end
     --]]
 
-    mod.draw_export_button(self.mesh_name)
+
+    
+    Imgui.separator()
+    Imgui.spacing()
+    
+    Imgui.text("Camera:")
+    if Imgui.button("Toggle Camera") then
+        mod.toggle_camera_lock()
+    end
+    Imgui.text("!! Set Keybind for cam toggle in Mod-Menu !!")
+
+    Imgui.separator()
+    Imgui.spacing()
 
     if Imgui.button("Reload") then
         mod:reload_extensions()
         -- mod:echo("Reloaded")
     end
+    text_disabled("Reloads all extensions and refreshes the placements. Usually only needed for development purposes.")
+    --[[
+    Imgui.separator()
+    mod.draw_export_button(self.mesh_name)
     
-    if _changed == true then
+    if changed_placement then
         local extension = mod.extensions[self.player_unit]
         if extension then
             extension:refresh_placements()
         end
-        _changed = false
+        mod:refresh_preview_placements(self.mesh_name, changed_placement)
     end
+    ]]--
 
     Imgui.end_window()
 end
@@ -1359,3 +1447,6 @@ end
 
 
 return settings_menu
+
+
+

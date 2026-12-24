@@ -38,6 +38,25 @@ local status = ""
 
 -- Helpers
 
+local function header(text, tooltip)
+    Imgui.spacing()
+    Imgui.set_window_font_scale(1.15)
+    Imgui.text_colored(text:upper(), 230, 180, 80, 255)
+    Imgui.set_window_font_scale(1.0)
+
+    if tooltip and Imgui.is_item_hovered() then
+        Imgui.begin_tool_tip()
+        Imgui.text(tooltip)
+        Imgui.end_tool_tip()
+    end
+
+    Imgui.separator()
+end
+
+local function text_disabled(text)
+    Imgui.text_colored(text, 130, 130, 130, 255)
+end
+
 local function is_busy()
     return loading or saving
 end
@@ -473,9 +492,9 @@ local function draw_restore_menu()
     end
 
     skin_groups = skin_groups or build_skin_groups()
-    Imgui.text("Select skins to overwrite with the mod defaults.")
-    Imgui.text("Recolours of the same mesh share placements.")
-    Imgui.text("Collapsing a group clears its selections.")
+    text_disabled("Select skins to overwrite with the mod defaults.")
+    text_disabled("Recolours of the same mesh share placements.")
+    text_disabled("Collapsing a group clears its selections.")
 
     for _, hero in ipairs(heroes) do
         if Imgui.tree_node(hero.name, false) then
@@ -507,7 +526,15 @@ mod.draw_preset_menu = function()
     previous_selection, current_selection = current_selection, previous_selection
     clear_selection(current_selection)
 
-    Imgui.text("Equipment Presets")
+    header("Global Equipment Presets:", "Presets are global and contain all offsets across all weapons and careers.\nThe default preset is always available and cannot be deleted or overwritten. \nUse Save as to create a new preset from the current configuration.")
+    --Imgui.spacing()
+    --Imgui.spacing()
+    text_disabled("(!!!Adjustments made in the editor are not automatically saved. \nAlways save your changes into a preset to store them across game-sessions.!!!)")
+
+    Imgui.spacing()
+    Imgui.spacing()
+    Imgui.spacing()
+    
 
     Imgui.text(
         "Active preset: " .. saved_data.active_preset

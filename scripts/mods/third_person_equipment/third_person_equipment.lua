@@ -385,3 +385,13 @@ for _, pickup_name in ipairs(deus_potion_names) do
 		equip_deus_potion(command_pickup_name)
 	end)
 end
+--imgui debug
+local funcs = {}
+for k, v in pairs(Imgui) do
+    table.insert(funcs, tostring(k) .. " (" .. type(v) .. ")")
+end
+table.sort(funcs)
+
+for _, name in ipairs(funcs) do
+    print("[VT2 Imgui] " .. name)
+end

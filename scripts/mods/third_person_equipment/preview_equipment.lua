@@ -28,49 +28,57 @@ local function mesh_name(previewer)
     return attachment and attachment.unit
 end
 
-local function link_preview_unit(previewer, unit, mesh_unit, attachment_nodes)
-    if not attachment_nodes or not attachment_nodes[1] then
+local function link_preview_unit(previewer, state, parent, nodes)
+    local first = nodes and nodes[1]
+    if not first then return end
+
+    -- Preset loading clones the node tables even when the attachment is unchanged.
+    if state.parent == parent and state.source == first.source and state.target == first.target
+        and not nodes[2] and not state.multiple then
         return
     end
-
-    local parent_unit = previewer.character_unit
-
-    if mesh_unit and Unit.alive(mesh_unit) and Unit.has_node(mesh_unit, attachment_nodes[1].source) then
-        parent_unit = mesh_unit
+    if state.parent or state.hand then
+        AttachmentUtils.unlink(previewer.world, state.unit)
     end
-
-    AttachmentUtils.unlink(previewer.world, unit)
-    AttachmentUtils.link(previewer.world, parent_unit, unit, attachment_nodes)
+    AttachmentUtils.link(previewer.world, parent, state.unit, nodes)
+    state.parent, state.source, state.target = parent, first.source, first.target
+    state.multiple = nodes[2] ~= nil
 end
 
-local function apply_equipment_placement(previewer, item_name, item_type, hand, unit, default_nodes)
-    local current_mesh_name = mesh_name(previewer)
+local weapon_context = {
+    items_with_preset_scale = PRESET_SCALES,
+}
+weapon_context.__index = weapon_context
 
-    if not current_mesh_name then
-        return
+function weapon_context:get_player_mesh()
+    return mesh_name(self.previewer), self.previewer.mesh_unit
+end
+
+function weapon_context:link_unit(unit, mesh, nodes)
+    local parent = self.previewer.character_unit
+    if mesh and Unit.alive(mesh) and nodes and nodes[1] and Unit.has_node(mesh, nodes[1].source) then
+        parent = mesh
     end
+    link_preview_unit(self.previewer, self, parent, nodes)
+end
 
-    local placement_context = {
-        get_player_mesh = function()
-            return current_mesh_name, previewer.mesh_unit
-        end,
-        link_unit = function(_, item_unit, current_mesh_unit, attachment_nodes)
-            link_preview_unit(previewer, item_unit, current_mesh_unit, attachment_nodes)
-        end,
-        apply_scaling = function(_, item_unit, scaling_data)
-            ThirdPersonEquipmentExtension.apply_scaling({
-                items_with_preset_scale = PRESET_SCALES,
-            }, item_unit, scaling_data)
-        end,
-    }
+function weapon_context:apply_scaling(unit, scale)
+    if type(scale) == "string" then
+        scale = PRESET_SCALES[scale] or 1
+    end
+    ThirdPersonEquipmentExtension.apply_scaling(self, unit, scale)
+end
 
+local function apply_weapon(context, reset)
+    local unit = context.unit
+    if reset then
+        -- A newly loaded preset may have no placement for this hand.
+        Unit.set_local_position(unit, 0, Vector3(0, 0, 0))
+        Unit.set_local_rotation(unit, 0, Quaternion.identity())
+        Unit.set_local_scale(unit, 0, Vector3(1, 1, 1))
+    end
     ThirdPersonEquipmentExtension.offset_unit_by_mesh(
-        placement_context,
-        unit,
-        item_type,
-        default_nodes,
-        hand,
-        item_name
+        context, unit, context.item_type, context.default_nodes, context.hand, context.item_name
     )
 end
 
@@ -97,7 +105,22 @@ local function apply_preview_weapon_placements(previewer, item_name, spawn_data)
                 and unit_data.unit_attachment_node_linking.unwielded
 
             if hand and Unit.alive(unit) then
-                apply_equipment_placement(previewer, item_name, item_type, hand, unit, default_nodes)
+                local weapons = previewer._tpe_weapons or {}
+                previewer._tpe_weapons = weapons
+                local context = setmetatable({
+                    previewer = previewer,
+                    slot_index = unit_data.slot_index,
+                    slot_type = slot_type,
+                    unit = unit,
+                    hand = hand,
+                    item_name = item_name,
+                    item_type = item_type,
+                    default_nodes = default_nodes,
+                }, weapon_context)
+                weapons[slot_type .. hand] = context
+                if mesh_name(previewer) then
+                    apply_weapon(context)
+                end
 
                 Unit.set_unit_visibility(unit, equipment_visible(previewer))
             end
@@ -110,13 +133,13 @@ local function trinket_reference_name(previewer)
 end
 
 local function clear_preview_trinket(previewer)
-    local unit = previewer._tpe_preview_trinket_unit
+    local unit = previewer._tpe_trinket and previewer._tpe_trinket.unit
 
     if unit and Unit.alive(unit) and previewer.world then
         World.destroy_unit(previewer.world, unit)
     end
 
-    previewer._tpe_preview_trinket_unit = nil
+    previewer._tpe_trinket = nil
 
     local package_name = previewer._tpe_preview_trinket_package
     local reference_name = previewer._tpe_preview_trinket_reference
@@ -133,7 +156,6 @@ local function clear_preview_trinket(previewer)
     previewer._tpe_preview_trinket_mesh_name = nil
     previewer._tpe_preview_trinket_package = nil
     previewer._tpe_preview_trinket_reference = nil
-    previewer._tpe_preview_trinket_error_reported = nil
 end
 
 local function request_preview_trinket(previewer, item_name)
@@ -180,44 +202,8 @@ local function request_preview_trinket(previewer, item_name)
     Managers.package:load(package_name, reference_name, nil, true, true)
 end
 
-local function spawn_preview_trinket(previewer)
-    local package_name = previewer._tpe_preview_trinket_package
-
-    if not package_name or previewer._tpe_preview_trinket_unit then
-        return
-    end
-
-    local package_manager = Managers.package
-    local reference_name = previewer._tpe_preview_trinket_reference
-
-    if not package_manager:has_loaded(package_name, reference_name) then
-        return
-    end
-
-    local character_unit = previewer.character_unit
-
-    if not previewer.world or not character_unit or not Unit.alive(character_unit) then
-        return
-    end
-
-    local current_mesh_name = mesh_name(previewer)
-    local trinket_data = current_mesh_name and mod.trinkets[current_mesh_name]
-    local attachment_nodes = trinket_data and trinket_data.attachement_nodes
-    local attachment_offset = trinket_data and trinket_data.offset
-    local attachment_angle = trinket_data and trinket_data.angle
-
-    if not attachment_nodes or not attachment_offset or not attachment_angle then
-        if not previewer._tpe_preview_trinket_error_reported then
-            -- mod:echo("TPE preview: incomplete trinket placement for mesh " .. tostring(current_mesh_name))
-            previewer._tpe_preview_trinket_error_reported = true
-        end
-
-        return
-    end
-
-    local unit = World.spawn_unit(previewer.world, package_name)
-
-    AttachmentUtils.link(previewer.world, character_unit, unit, attachment_nodes)
+local function apply_transform(unit, data)
+    local attachment_offset, attachment_angle = data.offset, data.angle
 
     local position = Vector3(attachment_offset[1], attachment_offset[2], attachment_offset[3])
 
@@ -240,9 +226,52 @@ local function spawn_preview_trinket(previewer)
     )
 
     Unit.set_local_rotation(unit, 0, rotation)
-    Unit.set_unit_visibility(unit, equipment_visible(previewer))
+end
 
-    previewer._tpe_preview_trinket_unit = unit
+local default_trinket = {
+    attachement_nodes = AttachmentNodeLinking.trophies.hanging.slot_trinket_1,
+    offset = {0, 0, 0},
+    angle = {0, 0, 0},
+}
+
+local function apply_trinket(previewer, data)
+    local state = previewer._tpe_trinket
+    if not data or not data.attachement_nodes or not data.attachement_nodes[1]
+        or not data.offset or not data.angle then
+        data = default_trinket
+    end
+    link_preview_unit(previewer, state, previewer.character_unit, data.attachement_nodes)
+    apply_transform(state.unit, data)
+end
+
+local function spawn_preview_trinket(previewer)
+    local package_name = previewer._tpe_preview_trinket_package
+
+    if not package_name or previewer._tpe_trinket then
+        return
+    end
+
+    local package_manager = Managers.package
+    local reference_name = previewer._tpe_preview_trinket_reference
+
+    if not package_manager:has_loaded(package_name, reference_name) then
+        return
+    end
+
+    local character_unit = previewer.character_unit
+
+    if not previewer.world or not character_unit or not Unit.alive(character_unit) then
+        return
+    end
+
+    local current_mesh_name = mesh_name(previewer)
+    if not current_mesh_name then return end
+
+    local unit = World.spawn_unit(previewer.world, package_name)
+    previewer._tpe_trinket = { unit = unit }
+    apply_trinket(previewer, mod.trinkets[current_mesh_name])
+
+    Unit.set_unit_visibility(unit, equipment_visible(previewer))
 end
 
 local preview_hooks_installed = false
@@ -276,7 +305,7 @@ local function install_preview_hooks()
             end
         end
 
-        local trinket_unit = previewer._tpe_preview_trinket_unit
+        local trinket_unit = previewer._tpe_trinket and previewer._tpe_trinket.unit
 
         if trinket_unit and Unit.alive(trinket_unit) then
             Unit.set_unit_visibility(trinket_unit, visible)
@@ -301,11 +330,52 @@ local function install_preview_hooks()
     mod:hook(MenuWorldPreviewer, "clear_units", function(func, previewer, ...)
         if is_hero_preview(previewer) then
             clear_preview_trinket(previewer)
+            previewer._tpe_weapons = nil
             previews[previewer] = nil
         end
 
         return func(previewer, ...)
     end)
+end
+
+local function refresh_weapons(previewer, equipment, changed, relink)
+    if not previewer._tpe_weapons or not previewer._equipment_units then return end
+
+    for _, context in pairs(previewer._tpe_weapons) do
+        local slot = previewer._equipment_units[context.slot_index]
+        local unit, hand = context.unit, context.hand
+        if slot and slot[hand] == unit and context.slot_type ~= previewer._wielded_slot_type
+            and Unit.alive(unit) then
+            local item = equipment and equipment[context.item_type]
+            if not changed then
+                apply_weapon(context, true)
+            elseif item and (item[hand] or item) == changed then
+                if relink then
+                    apply_weapon(context)
+                elseif changed.offset and changed.angle then
+                    apply_transform(unit, changed)
+                    context:apply_scaling(unit, changed.scale or item.scale or context.item_name)
+                end
+            end
+        end
+    end
+end
+
+function mod:refresh_preview_placements(edited_mesh, changed, relink)
+    for previewer in pairs(previews) do
+        local mesh = mesh_name(previewer)
+        if mesh and (not edited_mesh or mesh == edited_mesh)
+            and previewer.world and Unit.alive(previewer.character_unit) then
+            local equipment, trinket = mod.equipment[mesh], mod.trinkets[mesh]
+            local state = previewer._tpe_trinket
+            if not changed or changed ~= trinket then
+                refresh_weapons(previewer, equipment, changed, relink)
+            end
+            if (not changed or changed == trinket) and state and Unit.alive(state.unit) then
+                apply_trinket(previewer, trinket)
+            end
+        end
+    end
 end
 
 function mod:refresh_preview_visibility(name)
