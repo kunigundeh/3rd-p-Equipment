@@ -370,13 +370,15 @@ local function sync_weapon_nodes(self)
 end
 
 function settings_menu.open(self)
-    
-    if not mod.enter_editor_camera() then return end
-    self._is_open = true
+    local player = mod.editor_player()
+    if not player then return end
     settings_menu.get_equip_info(self)
     build_node_list(self)
     sync_weapon_nodes(self)
     _node_health_r, _node_health_l, _node_potion_l, _node_grenade_r, _node_grenade_l = 1, 1, 1, 1, 1
+
+    if not mod.enter_editor_camera(player) then return end
+    self._is_open = true
     Imgui.open_imgui()
     self:capture_input()
     self._paused = true
