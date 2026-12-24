@@ -77,18 +77,6 @@ local function ensure_hand(mesh, key, hand, scalable)
     end
 end
 
-local function disable_input(player)
-    Managers.input:block_device_except_service(nil, "keyboard", 1)
-	Managers.input:block_device_except_service(nil, "mouse", 1)
-	Managers.input:block_device_except_service(nil, "gamepad", 1) 
-end
-
-local function enable_input(player)
-    Managers.input:device_unblock_all_services("keyboard")
-	Managers.input:device_unblock_all_services("mouse")
-	Managers.input:device_unblock_all_services("gamepad")
-end
-
 function deepcopy(orig)
     local orig_type = type(orig)
     local copy
@@ -383,8 +371,8 @@ end
 
 function settings_menu.open(self)
     
+    if not mod.enter_editor_camera() then return end
     self._is_open = true
-    mod.set_camera_lock(true)
     settings_menu.get_equip_info(self)
     build_node_list(self)
     sync_weapon_nodes(self)
@@ -392,20 +380,18 @@ function settings_menu.open(self)
     Imgui.open_imgui()
     self:capture_input()
     self._paused = true
-    disable_input(player)
 end
 
 function settings_menu.release_input()
     ShowCursorStack.pop()
     Imgui.disable_imgui_input_system(Imgui.KEYBOARD)
-    Imgui.disable_imgui_input_system(Imgui.GAMEPAD)
+    Imgui.disable_imgui_input_system(Imgui.MOUSE)
 end
 
 function settings_menu.close(self)
     self._is_open = false
-    mod.set_camera_lock(false)
+    mod.leave_editor_camera()
     Imgui.close_imgui()
-    enable_input(player)
     self:release_input()
 end
 
@@ -1413,11 +1399,6 @@ function settings_menu.draw(self)
     end
     text_disabled("Reloads all extensions and refreshes the placements. Usually only needed for development purposes.")
     
-    ---
-    EXPORT BUTTON
-    ---
-
-
     --[[
     Imgui.separator()
     mod.draw_export_button(self.mesh_name)

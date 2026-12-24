@@ -15,6 +15,7 @@ mod:dofile("scripts/mods/third_person_equipment/equipment_settings")
 mod:dofile("scripts/mods/third_person_equipment/preview_equipment")
 mod:dofile("scripts/mods/third_person_equipment/preset_manager")
 mod:dofile("scripts/mods/third_person_equipment/file_export")
+mod:dofile("scripts/mods/third_person_equipment/editor_camera")
 
 mod.extensions = {}
 local disabled_careers = mod:get("disabled_careers") or {}
@@ -48,7 +49,7 @@ mod.tpe_unit_init_queue = {}
 mod.tpe_init_w_trinket = {}
 mod.tpe_player_init_queue = {}
 
-local camera_locked = false
+
 
 --  ImGUI Menu
 local settings_menu = mod:dofile("scripts/mods/third_person_equipment/settings_imgui")
@@ -70,7 +71,11 @@ end
 local mod = get_mod("third_person_equipment")
 function mod.update()
     if mod.settings_menu and mod.settings_menu._is_open then
-        mod.settings_menu:draw()
+        if mod.editor_camera_valid() then
+            mod.settings_menu:draw()
+        else
+            mod.settings_menu:close()
+        end
     end
 	for index,unit in pairs(mod.tpe_unit_init_queue) do
 		if not mod.extensions[unit] then 
@@ -111,22 +116,6 @@ function mod.update()
 			mod.tpe_player_init_queue[index] =  nil
 		end
 	end
-end
-
-function mod.set_camera_lock(locked)
-	camera_locked = locked == true
-
-	if camera_locked then
-		Managers.input:block_device_except_service(nil, "mouse", 1)
-		-- mod:echo("cam locked")
-	else
-		Managers.input:device_unblock_all_services("mouse")
-		-- mod:echo("cam unlocked")
-	end
-end
-
-function mod.toggle_camera_lock()
-	mod.set_camera_lock(not camera_locked)
 end
 
 --[[
@@ -253,6 +242,7 @@ end
 	Mod Suspended
 --]]
 mod.on_disabled = function(initial_call)
+    if mod.settings_menu._is_open then mod.settings_menu:close() end
 	if Managers and Managers.state and Managers.state.network then
         local players = Managers.player:players()
 		for _, player in pairs(players) do
@@ -294,13 +284,16 @@ end
 	On unload
 --]]
 mod.on_unload = function(exit_game)
+    if mod.settings_menu._is_open then mod.settings_menu:close() end
 	mod:delete_all_units()
 end
 
 --load preset-collection
 mod.on_game_state_changed = function(status, state)
 
-    if status == "enter" and state == "StateIngame" then
+    if status == "exit" and state == "StateIngame" and mod.settings_menu._is_open then
+        mod.settings_menu:close()
+    elseif status == "enter" and state == "StateIngame" then
 
         mod.load_presets(true)
 
