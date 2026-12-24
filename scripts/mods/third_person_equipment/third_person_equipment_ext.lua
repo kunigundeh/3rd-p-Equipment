@@ -365,7 +365,48 @@ ThirdPersonEquipmentExtension.offset_unit_by_mesh = function(self, unit, item_ty
 	end
 end
 
-ThirdPersonEquipmentExtension.update_unit_placement = function(self, unit)
+local function apply_trinket_transform(unit, placement)
+	local offset, angle = placement.offset, placement.angle
+	if offset and angle then
+		Unit.set_local_position(unit, 0, Vector3(offset[1], offset[2], offset[3]))
+		Unit.set_local_rotation(unit, 0, radians_to_quaternion(angle[1], angle[2], angle[3]))
+	end
+end
+
+ThirdPersonEquipmentExtension.relink_placement = function(self, placement, source)
+	if not Unit.alive(self.unit) then
+		return
+	end
+
+	local mesh_name, mesh = self:get_player_mesh()
+	if placement == mod.trinkets[mesh_name] then
+		if not Unit.has_node(self.unit, source) then
+			return
+		end
+
+		placement.attachement_nodes = { { target = 0, source = source } }
+		local trinket = self.attached_trophies.trinket
+		if Unit.alive(trinket) then
+			AttachmentUtils.unlink(self.world, trinket)
+			AttachmentUtils.link(self.world, self.unit, trinket, placement.attachement_nodes)
+			apply_trinket_transform(trinket, placement)
+		end
+		return
+	end
+
+	if not mesh or not Unit.alive(mesh) or not (Unit.has_node(mesh, source) or Unit.has_node(self.unit, source)) then
+		return
+	end
+
+	placement.attachement_nodes = { { target = 0, source = source } }
+	for unit in pairs(self.weapons) do
+		if Unit.alive(unit) then
+			self:update_unit_placement(unit, placement, mesh)
+		end
+	end
+end
+
+ThirdPersonEquipmentExtension.update_unit_placement = function(self, unit, changed_placement, mesh)
 	local mesh_name = Unit.get_data(unit, "third_person_equipment_mesh_name")
 	local item_type = Unit.get_data(unit, "third_person_equipment_item_type")
 	local item_name = Unit.get_data(unit, "third_person_equipment_item_name")
@@ -383,6 +424,15 @@ ThirdPersonEquipmentExtension.update_unit_placement = function(self, unit)
 	end
 
 	local placement_data = item_attach_data[hand] or item_attach_data
+	if changed_placement then
+		if placement_data ~= changed_placement then
+			return
+		end
+
+		AttachmentUtils.unlink(self.world, unit)
+		self:link_unit(unit, mesh, placement_data.attachement_nodes)
+	end
+
 	local attachment_offset = placement_data.offset
 	local attachment_angle = placement_data.angle
 
@@ -410,16 +460,7 @@ ThirdPersonEquipmentExtension.refresh_placements = function(self)
 	local trinket_data = mod.trinkets[mesh_name]
 
 	if Unit.alive(trinket_unit) and trinket_data then
-		local attachment_offset = trinket_data.offset
-		local attachment_angle = trinket_data.angle
-
-		if attachment_offset and attachment_angle then
-			local pos = Vector3(attachment_offset[1], attachment_offset[2], attachment_offset[3])
-			Unit.set_local_position(trinket_unit, 0, pos)
-
-			local rot = radians_to_quaternion(attachment_angle[1], attachment_angle[2], attachment_angle[3])
-			Unit.set_local_rotation(trinket_unit, 0, rot)
-		end
+		apply_trinket_transform(trinket_unit, trinket_data)
 	end
 end
 
@@ -664,17 +705,8 @@ ThirdPersonEquipmentExtension.add_trinket = function(self, player_unit)
 		local item_unit = unit_spawner:spawn_local_unit(package_name)
 
 		local item_attach_data = mod.trinkets[mesh_name]
-		local attachment_table = item_attach_data.attachement_nodes
-		local attachment_offset = item_attach_data.offset
-		local attachment_angle = item_attach_data.angle
-
-		AttachmentUtils.link(world, player_unit, item_unit, attachment_table)
-
-		local pos = Vector3(attachment_offset[1], attachment_offset[2], attachment_offset[3])
-		Unit.set_local_position(item_unit, 0, pos)
-
-		local rot = radians_to_quaternion(attachment_angle[1], attachment_angle[2], attachment_angle[3])
-		Unit.set_local_rotation(item_unit, 0, rot)
+		AttachmentUtils.link(world, player_unit, item_unit, item_attach_data.attachement_nodes)
+		apply_trinket_transform(item_unit, item_attach_data)
 
 		self.attached_trophies["trinket"] = item_unit
 

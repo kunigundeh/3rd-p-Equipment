@@ -1,7 +1,20 @@
 local tisch = {
     ["units/beings/player/way_watcher_maiden_guard_skin_01/third_person_base/chr_third_person_mesh"] = {
-        ww_2h_sword = {
-            right = {
+        potion_damage_boost_01 = {
+            offset = {
+                0.19400000572205,
+                0.14000000059605,
+                0.071000002324581
+            },
+            angle = {
+                1.7259999513626,
+                0,
+                0.22400000691414
+            }
+        },
+        ww_shortbow = {
+            left = {
+                scale = 1,
                 offset = {
                     0,
                     0,
@@ -11,8 +24,41 @@ local tisch = {
                     0,
                     0,
                     0
+                }
+            }
+        },
+        we_javelin = {
+            right = {
+                offset = {
+                    0,
+                    0,
+                    0
                 },
-                scale = 1
+                scale = 1,
+                angle = {
+                    0,
+                    0,
+                    0
+                }
+            },
+            left = {
+                scale = 0.87,
+                offset = {
+                    0,
+                    0,
+                    0
+                },
+                angle = {
+                    0,
+                    0.071999996900558,
+                    0.93500000238419
+                },
+                attachement_nodes = {
+                    {
+                        source = "a_unwielded_polearm",
+                        target = 0
+                    }
+                }
             }
         },
         grenade_fire_01 = {
@@ -43,26 +89,26 @@ local tisch = {
         },
         ww_longbow = {
             left = {
-                offset = {
-                    0,
-                    0,
-                    0
-                },
                 angle = {
                     0,
                     0,
                     0
                 },
-                scale = 1
+                scale = 1,
+                offset = {
+                    0,
+                    0,
+                    0
+                }
             }
         },
         trinket = {
-            offset = {
+            angle = {
                 0,
                 0,
                 0
             },
-            angle = {
+            offset = {
                 0,
                 0,
                 0
@@ -74,7 +120,7 @@ local tisch = {
                 }
             }
         },
-        we_javelin = {
+        ww_2h_sword = {
             right = {
                 angle = {
                     0,
@@ -86,53 +132,56 @@ local tisch = {
                     0,
                     0,
                     0
-                }
-            },
-            left = {
-                scale = 0.87,
-                offset = {
-                    -0.10400000214577,
-                    -0.28400000929832,
-                    -0.10700000077486
-                },
-                angle = {
-                    1.1039999723434,
-                    0.19799999892712,
-                    -0.11200000345707
-                },
-                attachement_nodes = {
-                    {
-                        source = "j_spine2",
-                        target = 0
-                    }
                 }
             }
         },
         ww_1h_sword = {
             right = {
-                angle = {
-                    0.25499999523163,
-                    0.14200000464916,
-                    0
-                },
-                scale = 1,
                 offset = {
                     -0.032000001519918,
                     -0.023000000044703,
                     -0.071000002324581
+                },
+                scale = 1,
+                angle = {
+                    0.25499999523163,
+                    0.14200000464916,
+                    0
                 }
             }
         },
-        potion_damage_boost_01 = {
-            offset = {
-                0.19400000572205,
-                0.14000000059605,
-                0.071000002324581
+        we_1h_spears_shield = {
+            right = {
+                scale = 1,
+                offset = {
+                    0,
+                    0,
+                    0
+                },
+                angle = {
+                    0,
+                    0,
+                    0
+                },
+                attachement_nodes = {
+                    {
+                        source = "a_unwielded_polearm",
+                        target = 0
+                    }
+                }
             },
-            angle = {
-                1.7259999513626,
-                0,
-                0.22400000691414
+            left = {
+                scale = 1,
+                offset = {
+                    0,
+                    0,
+                    0
+                },
+                angle = {
+                    0,
+                    0,
+                    0
+                }
             }
         }
     }

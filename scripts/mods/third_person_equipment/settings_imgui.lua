@@ -6,72 +6,42 @@ mod:dofile("scripts/mods/third_person_equipment/third_person_equipment_ext")
 
 mod:dofile("scripts/mods/third_person_equipment/equipment_settings")
 
--- init globals for Nodes-Menu
-_node_melee_r = 1
-_node_melee_l = 1
-_node_ranged_r = 1
-_node_ranged_l = 1 
-_node_career_skill_r = 1
-_node_health_r = 1
-_node_health_l = 1
-_node_potion_r = 1
-_node_potion_l = 1
-_node_grenade_r = 1
-_node_grenade_l = 1
- 
---helpers
+local _node_melee_r, _node_melee_l, _node_ranged_r, _node_ranged_l, _node_career_skill_r
+local _node_health_r, _node_health_l, _node_potion_l, _node_grenade_r, _node_grenade_l
 
-local function lookup(t, ...)
-    for _, k in ipairs{...} do
-        t = t[k]
-        if not t then
-            
-            --mod:echo("lookup done, return nil")
-            return nil
-        end
+local function ensure_transform(placement)
+    if not placement.offset then placement.offset = {} end
+    if not placement.angle then placement.angle = {} end
+    for axis = 1, 3 do
+        if placement.offset[axis] == nil then placement.offset[axis] = 0 end
+        if placement.angle[axis] == nil then placement.angle[axis] = 0 end
     end
-    --mod:echo("lookup return t ")
-    return t
 end
 
-local function ensure_career_skill_placement(mesh_name, item_type)
-    local mesh_data = mod.equipment[mesh_name]
-    if not mesh_data then
-        mesh_data = {}
-        mod.equipment[mesh_name] = mesh_data
+local function ensure_hand(mesh, key, hand, scalable)
+    if not key or not hand then return end
+
+    local item = mesh[key]
+    if not item then
+        item = {}
+        mesh[key] = item
     end
 
-    local item_data = mesh_data[item_type]
-    if not item_data then
-        item_data = {}
-        mesh_data[item_type] = item_data
-    end
-
-    local placement = item_data.right
+    local placement = item[hand]
     if not placement then
+        -- Preserve the item-level fallback without sharing editable tables.
         placement = {}
-        item_data.right = placement
+        if item.offset then placement.offset = table.clone(item.offset, true) end
+        if item.angle then placement.angle = table.clone(item.angle, true) end
+        if item.attachement_nodes then
+            placement.attachement_nodes = table.clone(item.attachement_nodes, true)
+        end
+        item[hand] = placement
     end
-
-    if placement.scale == nil then
-        placement.scale = 1
+    ensure_transform(placement)
+    if scalable and placement.scale == nil then
+        placement.scale = item.scale or 1
     end
-
-    if not placement.offset then
-        placement.offset = {0, 0, 0}
-    end
-    placement.offset[1] = placement.offset[1] or 0
-    placement.offset[2] = placement.offset[2] or 0
-    placement.offset[3] = placement.offset[3] or 0
-
-    if not placement.angle then
-        placement.angle = {0, 0, 0}
-    end
-    placement.angle[1] = placement.angle[1] or 0
-    placement.angle[2] = placement.angle[2] or 0
-    placement.angle[3] = placement.angle[3] or 0
-
-    return placement
 end
 
 local function disable_input(player)
@@ -249,237 +219,36 @@ end
 
 function settings_menu.get_equip_info(self)
 
-    -- mod:echo("start get equip")
     self.career_name, self.item_melee_type, self.item_ranged_type, self.item_melee_r, self.item_melee_l, self.item_ranged_r, self.item_ranged_l, self.item_trinket, self.mesh_name, self.skin_name, self.item_career_skill_type, self.player_unit = get_cur_equip()
-    self.item_health, self.item_potion, self.item_grenade = nil
     self.item_health, self.item_potion, self.item_grenade, self.item_health_type, self.item_potion_type, self.item_grenade_type, self.item_grenade_r, self.item_grenade_l, self.item_health_r, self.item_health_l, self.item_potion_r, self.item_potion_l = get_cur_pick()
     self.item_potion_placement = mod.get_placement_key(self.item_potion_type, self.item_potion)
    
-    -- check if mesh is in table, else write it
-
-    if lookup(mod.equipment, self.mesh_name) == nil then
-        -- mod:echo("mesh doesnt exist")
-        mod.equipment[self.mesh_name] = {}
-        -- mod:echo("empty table set")
-
-        mod.equipment[self.mesh_name][self.item_melee_type] = {}
-        mod.equipment[self.mesh_name][self.item_ranged_type] = {}
-
-        if self.item_melee_r ~= nil then
-            mod.equipment[self.mesh_name][self.item_melee_type][self.item_melee_r] = {
-                scale = 1,
-                offset = {0, 0, 0},
-                angle = {0, 0, 0}
-            }
-        end
-        if self.item_ranged_r ~= nil then
-            mod.equipment[self.mesh_name][self.item_ranged_type][self.item_ranged_r] = {
-                
-                scale = 1,
-                offset = {0, 0, 0},
-                angle = {0, 0, 0}
-            }
-        end
-        if self.item_melee_l ~= nil then
-            mod.equipment[self.mesh_name][self.item_melee_type][self.item_melee_l] = {
-                
-                scale = 1,
-                offset = {0, 0, 0},
-                angle = {0, 0, 0}
-            }
-        end
-        if self.item_ranged_l ~= nil then
-            mod.equipment[self.mesh_name][self.item_ranged_type][self.item_ranged_l] = {
-               
-                scale = 1,
-                offset = {0, 0, 0},
-                angle = {0, 0, 0}
-            }
-        end
-        
-        if self.item_health_type ~= nil then
-            mod.equipment[self.mesh_name][self.item_health] = {}
-        end
-
-        if self.item_health_l ~= nil then
-            mod.equipment[self.mesh_name][self.item_health][self.item_health_l] = {
-               
-                offset = {0, 0, 0},
-                angle = {0, 0, 0}
-            }
-        end
-        if self.item_health_r ~= nil then
-            mod.equipment[self.mesh_name][self.item_health][self.item_health_r] = {
-                
-                
-                offset = {0, 0, 0},
-                angle = {0, 0, 0}
-            }
-        end
-
-        if self.item_potion_type ~= nil then
-            mod.equipment[self.mesh_name][self.item_potion_placement] = {
-               
-                
-                offset = {0, 0, 0},
-                angle = {0, 0, 0}
-            }
-        end
-
-        if self.item_grenade_type ~= nil then
-            mod.equipment[self.mesh_name][self.item_grenade] = {}
-        end
-
-        if self.item_grenade_l ~= nil then
-            mod.equipment[self.mesh_name][self.item_grenade][self.item_grenade_l] = {
-               
-                
-                offset = {0, 0, 0},
-                angle = {0, 0, 0}
-            }
-        end
-
-        if self.item_grenade_r ~= nil then
-            mod.equipment[self.mesh_name][self.item_grenade][self.item_grenade_r] = {
-                
-                
-                offset = {0, 0, 0},
-                angle = {0, 0, 0}
-            }
-        end
-        
-
-        -- mod:echo("mod.equipment appended with skin_mesh")
-
-    else
-        -- mod:echo("looking for weapon")
-
-        if lookup(mod.equipment[self.mesh_name], self.item_ranged_type) == nil then
-
-            mod.equipment[self.mesh_name][self.item_ranged_type] = {}
-            if self.item_ranged_r ~= nil then
-                mod.equipment[self.mesh_name][self.item_ranged_type][self.item_ranged_r] = {
-                   
-                    scale = 1,
-                offset = {0, 0, 0},
-                angle = {0, 0, 0}
-                }
-            end
-            if self.item_ranged_l ~= nil then
-                mod.equipment[self.mesh_name][self.item_ranged_type][self.item_ranged_l] = {
-                    
-                    scale = 1,
-                offset = {0, 0, 0},
-                angle = {0, 0, 0}
-                }
-            end
-            -- mod:echo("mod.equipment appended ranged weapon")
-
-        else
-            -- mod:echo("ranged weapon already set")
-        end
-
-        if lookup(mod.equipment[self.mesh_name], self.item_melee_type) == nil then
-
-            mod.equipment[self.mesh_name][self.item_melee_type] = {}
-            if self.item_melee_r ~= nil then
-                mod.equipment[self.mesh_name][self.item_melee_type][self.item_melee_r] = {
-                    
-                    scale = 1,
-                offset = {0, 0, 0},
-                angle = {0, 0, 0}
-                }
-            end
-            if self.item_melee_l ~= nil then
-                mod.equipment[self.mesh_name][self.item_melee_type][self.item_melee_l] = {
-                    
-                    scale = 1,
-                offset = {0, 0, 0},
-                angle = {0, 0, 0}
-                }
-            end
-            -- mod:echo("mod.equipment appended melee weapon")
-
-        else
-            -- mod:echo("melee weapon already set")
-        end
-
-        if lookup(mod.equipment[self.mesh_name], self.item_health) == nil then
-
-            mod.equipment[self.mesh_name][self.item_health] = {}
-            if self.item_health_r ~= nil then
-                mod.equipment[self.mesh_name][self.item_health][self.item_health_r] = {
-                   
-                    
-                offset = {0, 0, 0},
-                angle = {0, 0, 0}
-                }
-            end
-            if self.item_health_l ~= nil then
-                mod.equipment[self.mesh_name][self.item_health][self.item_health_l] = {
-                    
-                    
-                offset = {0, 0, 0},
-                angle = {0, 0, 0}
-                }
-            end
-            -- mod:echo("mod.equipment appended health item")
-
-        else
-            -- mod:echo("health item already set")
-        end
-
-        
-        if lookup(mod.equipment[self.mesh_name], self.item_potion_placement) == nil then
-
-            mod.equipment[self.mesh_name][self.item_potion_placement] = {
-                    
-                
-                offset = {0, 0, 0},
-                angle = {0, 0, 0}
-                }
-            
-            -- mod:echo("mod.equipment appended potion item")
-
-        else
-            -- mod:echo("potion item already set")
-        end
-
-        if lookup(mod.equipment[self.mesh_name], self.item_grenade) == nil then
-
-            mod.equipment[self.mesh_name][self.item_grenade] = {}
-            if self.item_grenade_r ~= nil then
-                mod.equipment[self.mesh_name][self.item_grenade][self.item_grenade_r] = {
-                    
-                    
-                offset = {0, 0, 0},
-                angle = {0, 0, 0}
-                }
-            end
-            if self.item_grenade_l ~= nil then
-                mod.equipment[self.mesh_name][self.item_grenade][self.item_grenade_l] = {
-                    
-                   
-                offset = {0, 0, 0},
-                angle = {0, 0, 0}
-                }
-            end
-            -- mod:echo("mod.equipment appended grenade item")
-
-        else
-            -- mod:echo("grenade item already set")
-        end
-
+    local mesh = mod.equipment[self.mesh_name]
+    if not mesh then
+        mesh = {}
+        mod.equipment[self.mesh_name] = mesh
     end
 
-    if self.item_career_skill_type then
-        ensure_career_skill_placement(self.mesh_name, self.item_career_skill_type)
-    end
+    ensure_hand(mesh, self.item_melee_type, self.item_melee_r, true)
+    ensure_hand(mesh, self.item_melee_type, self.item_melee_l, true)
+    ensure_hand(mesh, self.item_ranged_type, self.item_ranged_r, true)
+    ensure_hand(mesh, self.item_ranged_type, self.item_ranged_l, true)
+    ensure_hand(mesh, self.item_career_skill_type, "right", true)
+    ensure_hand(mesh, self.item_health, self.item_health_r)
+    ensure_hand(mesh, self.item_health, self.item_health_l)
+    ensure_hand(mesh, self.item_grenade, self.item_grenade_r)
+    ensure_hand(mesh, self.item_grenade, self.item_grenade_l)
 
-    -- mod:echo("got all equip")
-    
+    local key = self.item_potion_placement
+    if key then
+        local potion = mesh[key]
+        if not potion then
+            potion = {}
+            mesh[key] = potion
+        end
+        ensure_transform(potion[self.item_potion_l or self.item_potion_r] or potion)
+    end
 end
-
 
 local visibility_heroes = {
     { profile = "empire_soldier", name = "Markus Kruber" },
@@ -489,11 +258,94 @@ local visibility_heroes = {
     { profile = "bright_wizard", name = "Sienna Fuegonasus" },
 }
 
+local native_nodes
+
+local function collect_attachment_nodes(t, seen)
+    if seen[t] then return end
+    seen[t] = true
+    for key, value in pairs(t) do
+        if type(value) == "table" then
+            collect_attachment_nodes(value, seen)
+        elseif key == "source" and type(value) == "string" and value:match("^a_") then
+            native_nodes[value] = true
+        end
+    end
+end
+
+local function build_node_list(self)
+    if not native_nodes then
+        native_nodes = {}
+        collect_attachment_nodes(AttachmentNodeLinking, {})
+    end
+
+    local player = self.player_unit
+    local cosmetic = ScriptUnit.has_extension(player, "cosmetic_system")
+    local mesh = cosmetic and cosmetic:get_third_person_mesh_unit()
+    local nodes = Unit.bones(player)
+    local indices = {}
+    for i, name in ipairs(nodes) do
+        indices[name] = i
+    end
+
+    -- Keep the original bone order and append available attachment points.
+    local extra = {}
+    for name in pairs(native_nodes) do
+        if not indices[name] and (Unit.has_node(player, name)
+            or (mesh and Unit.alive(mesh) and Unit.has_node(mesh, name))) then
+            extra[#extra + 1] = name
+        end
+    end
+    table.sort(extra)
+    for _, name in ipairs(extra) do
+        nodes[#nodes + 1] = name
+        indices[name] = #nodes
+    end
+    self.trinket_nodes = nil
+    self.trinket_node = nil
+    self.player_nodes = nodes
+    self.node_indices = indices
+end
+
+local function sync_weapon_nodes(self)
+    local inventory = ScriptUnit.extension(self.player_unit, "inventory_system")
+    local equipment = mod.equipment[self.mesh_name] or {}
+
+    local function node_index(slot, hand)
+        local data = slot and slot.item_data
+        if not data then return 1 end
+
+        local item = equipment[data.item_type]
+        local placement = item and (item[hand] or item)
+        local links = placement and placement.attachement_nodes
+        if not links then
+            local template = Weapons[data.template or data.temporary_template]
+            local link = template and template[hand .. "_hand_attachment_node_linking"]
+            if data.item_type == "we_javelin" and hand == "left" and template and template.ammo_data then
+                link = template.ammo_data.ammo_unit_attachment_node_linking
+            end
+            links = link and link.third_person and link.third_person.unwielded
+        end
+        return links and links[1] and self.node_indices[links[1].source] or 1
+    end
+
+    local melee = inventory:get_slot_data("slot_melee")
+    local ranged = inventory:get_slot_data("slot_ranged")
+    _node_melee_r = node_index(melee, "right")
+    _node_melee_l = node_index(melee, "left")
+    _node_ranged_r = node_index(ranged, "right")
+    _node_ranged_l = node_index(ranged, "left")
+    _node_career_skill_r = node_index(inventory:get_slot_data("slot_career_skill_weapon"), "right")
+    self.node_equipment = mod.equipment[self.mesh_name]
+end
+
 function settings_menu.open(self)
     
     self._is_open = true
     mod.set_camera_lock(true)
     settings_menu.get_equip_info(self)
+    build_node_list(self)
+    sync_weapon_nodes(self)
+    _node_health_r, _node_health_l, _node_potion_l, _node_grenade_r, _node_grenade_l = 1, 1, 1, 1, 1
     Imgui.open_imgui()
     self:capture_input()
     self._paused = true
@@ -543,6 +395,51 @@ local function draw_visibility(self)
     Imgui.separator()
 end
 
+function settings_menu.set_attachment_node(self, placement, source)
+    local extension = mod.extensions[self.player_unit]
+    if extension then
+        extension:relink_placement(placement, source)
+    else
+        placement.attachement_nodes = { { target = 0, source = source } }
+    end
+end
+
+local function draw_trinket_node(self, placement)
+    if not Imgui.tree_node("Trinket attachment node", false) then
+        return
+    end
+
+    -- Trinkets attach to the player in both gameplay and the inventory preview.
+    if not self.trinket_nodes then
+        self.trinket_nodes = {}
+        for _, name in ipairs(self.player_nodes) do
+            if Unit.has_node(self.player_unit, name) then
+                self.trinket_nodes[#self.trinket_nodes + 1] = name
+            end
+        end
+    end
+
+    local links = placement.attachement_nodes
+    if self.trinket_links ~= links then
+        self.trinket_links = links
+        self.trinket_node = nil
+    end
+    local selected = self.trinket_node or (links and links[1] and links[1].source)
+    if Imgui.begin_combo("Trinket node", selected or "Select node") then
+        for _, name in ipairs(self.trinket_nodes) do
+            if Imgui.selectable(name, name == selected) then
+                self.trinket_node = name
+                selected = name
+            end
+        end
+        Imgui.end_combo()
+    end
+    if Imgui.button("Set trinket attachment node") and selected then
+        self:set_attachment_node(placement, selected)
+    end
+    Imgui.tree_pop()
+end
+
 function settings_menu.draw(self)
 
     Imgui.begin_window("Third Person Equipment Redux - Settings")
@@ -552,7 +449,10 @@ function settings_menu.draw(self)
     mod.draw_preset_menu()
     draw_visibility(self)
 
-    local _player_nodes = Unit.bones(self.player_unit)
+    if self.node_equipment ~= mod.equipment[self.mesh_name] then
+        sync_weapon_nodes(self)
+    end
+    local _player_nodes = self.player_nodes
 
     Imgui.text("Career: " .. self.career_name)
     Imgui.separator()
@@ -638,16 +538,7 @@ function settings_menu.draw(self)
                 end
                 
                 if Imgui.button("Set new node R") then
-                    local node_melee_r = _player_nodes[_node_melee_r] 
-                    -- append mod.equipment and set node
-                    mod.equipment[self.mesh_name][self.item_melee_type][self.item_melee_r].attachement_nodes = {}
-                    mod.equipment[self.mesh_name][self.item_melee_type][self.item_melee_r].attachement_nodes = {
-                        {
-                            target = 0, 
-                            source = node_melee_r 
-                        },
-                    } 
-                    -- mod:echo("node: "..node_melee_r)
+                    self:set_attachment_node(mod.equipment[self.mesh_name][self.item_melee_type][self.item_melee_r], _player_nodes[_node_melee_r])
                 end
 
                 Imgui.tree_pop()
@@ -725,16 +616,7 @@ function settings_menu.draw(self)
                 end
                 
                 if Imgui.button("Set new node L") then
-                    local node_melee_l = _player_nodes[_node_melee_l] 
-                    -- append mod.equipment and set node
-                    mod.equipment[self.mesh_name][self.item_melee_type][self.item_melee_l].attachement_nodes = {}
-                    mod.equipment[self.mesh_name][self.item_melee_type][self.item_melee_l].attachement_nodes = {
-                        {
-                            target = 0, 
-                            source = node_melee_l 
-                        },
-                    } 
-                    -- mod:echo("node: "..node_melee_l)
+                    self:set_attachment_node(mod.equipment[self.mesh_name][self.item_melee_type][self.item_melee_l], _player_nodes[_node_melee_l])
                 end
 
                 Imgui.tree_pop()
@@ -821,16 +703,7 @@ function settings_menu.draw(self)
                 end
                 
                 if Imgui.button("Set new node R") then
-                    local node_ranged_r = _player_nodes[_node_ranged_r] 
-                    -- append mod.equipment and set node
-                    mod.equipment[self.mesh_name][self.item_ranged_type][self.item_ranged_r].attachement_nodes = {}
-                    mod.equipment[self.mesh_name][self.item_ranged_type][self.item_ranged_r].attachement_nodes = {
-                        {
-                            target = 0, 
-                            source = node_ranged_r 
-                        },
-                    } 
-                    -- mod:echo("node: "..node_ranged_r)
+                    self:set_attachment_node(mod.equipment[self.mesh_name][self.item_ranged_type][self.item_ranged_r], _player_nodes[_node_ranged_r])
                 end
 
                 Imgui.tree_pop()
@@ -908,16 +781,7 @@ function settings_menu.draw(self)
                 end
                 
                 if Imgui.button("Set new node L") then
-                    local node_ranged_l = _player_nodes[_node_ranged_l] 
-                    -- append mod.equipment and set node
-                    mod.equipment[self.mesh_name][self.item_ranged_type][self.item_ranged_l].attachement_nodes = {}
-                    mod.equipment[self.mesh_name][self.item_ranged_type][self.item_ranged_l].attachement_nodes = {
-                        {
-                            target = 0, 
-                            source = node_ranged_l 
-                        },
-                    } 
-                    -- mod:echo("node: "..node_ranged_l)
+                    self:set_attachment_node(mod.equipment[self.mesh_name][self.item_ranged_type][self.item_ranged_l], _player_nodes[_node_ranged_l])
                 end
 
                 Imgui.tree_pop()
@@ -934,7 +798,7 @@ function settings_menu.draw(self)
     end
 
     if self.item_career_skill_type and Imgui.tree_node("Engineer Minigun", false) then
-        local minigun_data = ensure_career_skill_placement(self.mesh_name, self.item_career_skill_type)
+        local minigun_data = mod.equipment[self.mesh_name][self.item_career_skill_type].right
 
         Imgui.text("Right:")
 
@@ -990,13 +854,7 @@ function settings_menu.draw(self)
             end
 
             if Imgui.button("Set minigun attachment node") then
-                minigun_data.attachement_nodes = {
-                    {
-                        target = 0,
-                        source = _player_nodes[_node_career_skill_r],
-                    },
-                }
-                _changed = true
+                self:set_attachment_node(minigun_data, _player_nodes[_node_career_skill_r])
             end
 
             Imgui.tree_pop()
@@ -1042,6 +900,7 @@ function settings_menu.draw(self)
             _changed = Imgui.is_item_active()
         end
         
+        draw_trinket_node(self, mod.trinkets[self.mesh_name])
         Imgui.spacing()
         Imgui.tree_pop()
     end
@@ -1124,16 +983,7 @@ function settings_menu.draw(self)
                 end
                 
                 if Imgui.button("Set new node L") then
-                    local node_health_l = _player_nodes[_node_health_l] 
-                    -- append mod.equipment and set node
-                    mod.equipment[self.mesh_name][self.item_health][self.item_health_l].attachement_nodes = {}
-                    mod.equipment[self.mesh_name][self.item_health][self.item_health_l].attachement_nodes = {
-                        {
-                            target = 0, 
-                            source = node_health_l 
-                        },
-                    } 
-                    -- mod:echo("node: "..node_health_l)
+                    self:set_attachment_node(mod.equipment[self.mesh_name][self.item_health][self.item_health_l], _player_nodes[_node_health_l])
                 end
 
                 Imgui.tree_pop()
@@ -1208,16 +1058,7 @@ function settings_menu.draw(self)
                 end
                 
                 if Imgui.button("Set new node R") then
-                    local node_health_r = _player_nodes[_node_health_r] 
-                    -- append mod.equipment and set node
-                    mod.equipment[self.mesh_name][self.item_health][self.item_health_r].attachement_nodes = {}
-                    mod.equipment[self.mesh_name][self.item_health][self.item_health_r].attachement_nodes = {
-                        {
-                            target = 0, 
-                            source = node_health_r 
-                        },
-                    } 
-                    -- mod:echo("node: "..node_health_r)
+                    self:set_attachment_node(mod.equipment[self.mesh_name][self.item_health][self.item_health_r], _player_nodes[_node_health_r])
                 end
 
                 Imgui.tree_pop()
@@ -1237,21 +1078,9 @@ function settings_menu.draw(self)
     -- Potion_slot done
         -- Potion slot
     if self.item_potion_type and Imgui.tree_node(self.item_potion_placement, false) then
-        local mesh_data = mod.equipment[self.mesh_name] or {}
-        mod.equipment[self.mesh_name] = mesh_data
-
-        local item_data = mesh_data[self.item_potion_placement] or {}
-        mesh_data[self.item_potion_placement] = item_data
-
+        local item_data = mod.equipment[self.mesh_name][self.item_potion_placement]
         local hand = self.item_potion_l or self.item_potion_r
         local placement = item_data[hand] or item_data
-
-        placement.offset = placement.offset or {}
-        placement.angle = placement.angle or {}
-        for axis = 1, 3 do
-            placement.offset[axis] = placement.offset[axis] or 0
-            placement.angle[axis] = placement.angle[axis] or 0
-        end
 
         local offset = placement.offset
         offset[1], offset[2], offset[3] = Imgui.slider_float_3(
@@ -1284,11 +1113,7 @@ function settings_menu.draw(self)
             end
 
             if Imgui.button("Set new node Potion") then
-                local node = _player_nodes[_node_potion_l]
-                placement.attachement_nodes = {
-                    {target = 0, source = node},
-                }
-                -- mod:echo("node: " .. node)
+                self:set_attachment_node(placement, _player_nodes[_node_potion_l])
             end
 
             Imgui.tree_pop()
@@ -1357,16 +1182,7 @@ function settings_menu.draw(self)
                 end
                 
                 if Imgui.button("Set new node L") then
-                    local node_grenade_l = _player_nodes[_node_grenade_l] 
-                    -- append mod.equipment and set node
-                    mod.equipment[self.mesh_name][self.item_grenade][self.item_grenade_l].attachement_nodes = {}
-                    mod.equipment[self.mesh_name][self.item_grenade][self.item_grenade_l].attachement_nodes = {
-                        {
-                            target = 0, 
-                            source = node_grenade_l 
-                        },
-                    } 
-                    -- mod:echo("node: "..node_grenade_l)
+                    self:set_attachment_node(mod.equipment[self.mesh_name][self.item_grenade][self.item_grenade_l], _player_nodes[_node_grenade_l])
                 end
 
                 Imgui.tree_pop()
@@ -1435,16 +1251,7 @@ function settings_menu.draw(self)
                 end
                 
                 if Imgui.button("Set new node R") then
-                    local node_grenade_r = _player_nodes[_node_grenade_r] 
-                    -- append mod.equipment and set node
-                    mod.equipment[self.mesh_name][self.item_grenade][self.item_grenade_r].attachement_nodes = {}
-                    mod.equipment[self.mesh_name][self.item_grenade][self.item_grenade_r].attachement_nodes = {
-                        {
-                            target = 0, 
-                            source = node_grenade_r
-                        },
-                    } 
-                    -- mod:echo("node: "..node_grenade_r)
+                    self:set_attachment_node(mod.equipment[self.mesh_name][self.item_grenade][self.item_grenade_r], _player_nodes[_node_grenade_r])
                 end
 
                 Imgui.tree_pop()
@@ -1515,7 +1322,7 @@ function settings_menu.draw(self)
     end
     --]]
 
-    -- mod.draw_export_button(self.mesh_name)
+    mod.draw_export_button(self.mesh_name)
 
     if Imgui.button("Reload") then
         mod:reload_extensions()

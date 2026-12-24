@@ -99,6 +99,10 @@ local function apply_preset(name)
     mod.equipment = table.clone(config.equipment, true)
     mod.trinkets = table.clone(config.trinkets, true)
 
+    if mod.settings_menu and mod.settings_menu._is_open then
+        mod.settings_menu:get_equip_info()
+    end
+
     saved_data.active_preset = name
 
     -- Existing equipment must be recreated using
