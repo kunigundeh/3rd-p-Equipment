@@ -54,6 +54,20 @@ end
 
 mod.get_placement_key = get_placement_key
 
+local function unit_item(unit)
+	local mesh = mod.equipment[Unit.get_data(unit, "third_person_equipment_mesh_name")]
+	return mesh and mesh[Unit.get_data(unit, "third_person_equipment_placement_key")]
+end
+
+function mod.item_visible(item, hand)
+	if not item then return true end
+	local placement = hand and item[hand]
+	if placement and placement.visible ~= nil then
+		return placement.visible
+	end
+	return item.visible ~= false
+end
+
 --used to check for units that are excluded and replace them with hopefully visibel ones
 --for example throwing axes' right_hand_unit vs ammo_unit
 local excluded_units = {
@@ -224,12 +238,6 @@ ThirdPersonEquipmentExtension.set_weapon_visibility = function(self, unit, item_
 	Unit.set_unit_visibility(unit, visible)
 end
 
-ThirdPersonEquipmentExtension.set_weapon_type_visibility = function(self, unit, slot_data, slot, visible_item_types, force_visible)
-	local item_type = Unit.get_data(unit, "third_person_equipment_type")
-
-	self:set_weapon_visibility(unit, item_type, slot, visible_item_types, force_visible)
-end
-
 ThirdPersonEquipmentExtension.set_equipment_visibility = function(self)
 	if not mod:is_career_enabled(self:career_name()) then
 		for unit in pairs(self.weapons) do
@@ -245,8 +253,12 @@ ThirdPersonEquipmentExtension.set_equipment_visibility = function(self)
 	local force_visible = self:is_special_state() or self.is_emoting
 
 	for unit, slot in pairs(self.weapons) do
-		local slot_data = self.inventory_extension:get_slot_data(slot)
-		self:set_weapon_type_visibility(unit, slot_data, slot, visible_item_types, force_visible)
+		if mod.item_visible(unit_item(unit), Unit.get_data(unit, "third_person_equipment_hand")) then
+			local item_type = Unit.get_data(unit, "third_person_equipment_type")
+			self:set_weapon_visibility(unit, item_type, slot, visible_item_types, force_visible)
+		else
+			Unit.set_unit_visibility(unit, false)
+		end
 	end
 
 	self:set_trinket_visibility(self.attached_trophies["trinket"])
@@ -426,17 +438,9 @@ ThirdPersonEquipmentExtension.relink_placement = function(self, placement, sourc
 end
 
 ThirdPersonEquipmentExtension.update_unit_placement = function(self, unit, changed_placement, mesh)
-	local mesh_name = Unit.get_data(unit, "third_person_equipment_mesh_name")
-	local item_type = Unit.get_data(unit, "third_person_equipment_item_type")
 	local item_name = Unit.get_data(unit, "third_person_equipment_item_name")
 	local hand = Unit.get_data(unit, "third_person_equipment_hand")
-	local mesh_attach_data = mod.equipment[mesh_name]
-
-	if not mesh_attach_data then
-		return
-	end
-
-	local item_attach_data = mesh_attach_data[get_placement_key(item_type, item_name)]
+	local item_attach_data = unit_item(unit)
 
 	if not item_attach_data then
 		return
@@ -607,9 +611,9 @@ ThirdPersonEquipmentExtension.spawn = function(self, unit_name, attachment_node_
 	local mesh_name = self:get_player_mesh()
 	Unit.set_data(item_unit, "third_person_equipment_type", item_type..hand)
 	Unit.set_data(item_unit, "third_person_equipment_mesh_name", mesh_name)
-	Unit.set_data(item_unit, "third_person_equipment_item_type", item_type)
 	Unit.set_data(item_unit, "third_person_equipment_item_name", item_name or "")
 	Unit.set_data(item_unit, "third_person_equipment_hand", hand)
+	Unit.set_data(item_unit, "third_person_equipment_placement_key", get_placement_key(item_type, item_name))
 
 	-- Add to spawned units
     mod.spawned_units[item_unit] = item_unit
@@ -702,15 +706,16 @@ ThirdPersonEquipmentExtension.add_trinket = function(self)
 		Managers.package:load(package_name, "global")
 		unit = Managers.state.unit_spawner:spawn_local_unit(package_name)
 		self.attached_trophies.trinket = unit
-		self:set_trinket_visibility(unit)
 	end
 
+	self:set_trinket_visibility(unit)
 	apply_trinket_placement(self, unit, mod.trinkets[self:get_player_mesh()])
 end
 
 ThirdPersonEquipmentExtension.set_trinket_visibility = function(self, trinket_unit)
 	if Unit.alive(trinket_unit) then
 		local visible = mod:is_career_enabled(self:career_name()) and (self:is_special_state() or self.show)
+			and mod.item_visible(mod.trinkets[self:get_player_mesh()])
 		Unit.set_unit_visibility(trinket_unit, visible)
 	end
 end
