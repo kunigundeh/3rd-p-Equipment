@@ -554,7 +554,7 @@ ThirdPersonEquipmentExtension.add_item_to_slot = function(self, slot_name, item_
 		right_hand_unit_name = check_for_excluded_units(weapon_template, weapon_template.right_hand_unit)
 	end
 
-	if left_hand_unit_name then
+	if left_hand_unit_name and slot_name ~= "slot_grenade" and item_type ~= "grenade" then
 		local left_link = weapon_template.left_hand_attachment_node_linking
 		if item_type == "we_javelin" then
 			-- Match the inventory preview's unwielded ammo model and attachment.

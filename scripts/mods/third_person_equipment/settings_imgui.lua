@@ -7,7 +7,7 @@ mod:dofile("scripts/mods/third_person_equipment/third_person_equipment_ext")
 mod:dofile("scripts/mods/third_person_equipment/equipment_settings")
 
 local _node_melee_r, _node_melee_l, _node_ranged_r, _node_ranged_l, _node_career_skill_r
-local _node_health_r, _node_health_l, _node_potion_l, _node_grenade_r, _node_grenade_l
+local _node_health_r, _node_health_l, _node_potion, _node_grenade_r
 
 --helpers
 
@@ -151,69 +151,9 @@ local function get_cur_equip(player)
     end
 end
 
--- get current pickup items
-
-local function get_cur_pick(player)
-    local player = Managers.player:local_player()
-    if player then
-        local inventory_extension = ScriptUnit.extension(player.player_unit, "inventory_system")
-        local slot_data_health = inventory_extension:get_slot_data("slot_healthkit")
-        local slot_data_potion = inventory_extension:get_slot_data("slot_potion")
-        local slot_data_grenade = inventory_extension:get_slot_data("slot_grenade")
-        local item_health = nil 
-        local item_potion = nil
-        local item_grenade = nil
-        local item_health_r = nil
-        local item_health_l = nil 
-        local item_potion_r = nil 
-        local item_potion_l = nil 
-        local item_grenade_r = nil
-        local item_grenade_l = nil
-
-        if slot_data_health and slot_data_health.item_data and slot_data_health.item_data.name ~= nil then
-          item_health = inventory_extension:get_slot_data("slot_healthkit").item_data.name
-          item_health_type = inventory_extension:get_slot_data("slot_healthkit").item_data.item_type
-          if inventory_extension:get_slot_data("slot_healthkit").item_data.left_hand_unit ~= nil then
-                item_health_l = "left"
-            else item_health_l = nil
-            end
-            if inventory_extension:get_slot_data("slot_healthkit").item_data.right_hand_unit ~= nil then
-            item_health_r = "right"
-            else item_health_r = nil
-            end
-        else item_health, item_health_type, item_health_l, item_health_r = nil
-        end
-
-        if slot_data_potion and slot_data_potion.item_data and slot_data_potion.item_data.name ~= nil then
-            item_potion = inventory_extension:get_slot_data("slot_potion").item_data.name
-            item_potion_type = inventory_extension:get_slot_data("slot_potion").item_data.item_type
-            if inventory_extension:get_slot_data("slot_potion").item_data.left_hand_unit ~= nil then
-                item_potion_l = "left"
-            else item_potion_l = nil
-            end
-            if inventory_extension:get_slot_data("slot_potion").item_data.right_hand_unit ~= nil then
-                item_potion_r = "right"
-            else item_potion_r = nil
-            end
-        else item_potion, item_potion_type, item_potion_l, item_potion_r = nil
-        end
-
-        if slot_data_grenade and slot_data_grenade.item_data and slot_data_grenade.item_data.name ~= nil then
-            item_grenade = inventory_extension:get_slot_data("slot_grenade").item_data.name 
-            item_grenade_type = inventory_extension:get_slot_data("slot_grenade").item_data.item_type
-            if inventory_extension:get_slot_data("slot_grenade").item_data.left_hand_unit ~= nil then
-                item_grenade_l = "left"
-            else item_grenade_l = nil
-            end
-            if inventory_extension:get_slot_data("slot_grenade").item_data.right_hand_unit ~= nil then
-                item_grenade_r = "right"
-            else item_grenade_r = nil
-            end
-        else item_grenade, item_grenade_type, item_grenade_l, item_grenade_r = nil
-        end
-        
-        return item_health, item_potion, item_grenade, item_health_type, item_potion_type, item_grenade_type, item_grenade_r, item_grenade_l, item_health_r, item_health_l, item_potion_r, item_potion_l
-    end
+local function slot_item(inventory, slot_name)
+    local slot = inventory:get_slot_data(slot_name)
+    return slot and slot.item_data
 end
 
 -- Menu
@@ -241,9 +181,6 @@ end
 function settings_menu.get_equip_info(self)
 
     self.career_name, self.item_melee_type, self.item_ranged_type, self.item_melee_r, self.item_melee_l, self.item_ranged_r, self.item_ranged_l, self.item_trinket, self.mesh_name, self.skin_name, self.item_career_skill_type, self.player_unit = get_cur_equip()
-    self.item_health, self.item_potion, self.item_grenade, self.item_health_type, self.item_potion_type, self.item_grenade_type, self.item_grenade_r, self.item_grenade_l, self.item_health_r, self.item_health_l, self.item_potion_r, self.item_potion_l = get_cur_pick()
-    self.item_potion_placement = mod.get_placement_key(self.item_potion_type, self.item_potion)
-   
     local trinket = mod.trinkets[self.mesh_name]
     if not trinket then
         trinket = {}
@@ -265,20 +202,6 @@ function settings_menu.get_equip_info(self)
     ensure_hand(mesh, self.item_ranged_type, self.item_ranged_r, true)
     ensure_hand(mesh, self.item_ranged_type, self.item_ranged_l, true)
     ensure_hand(mesh, self.item_career_skill_type, "right", true)
-    ensure_hand(mesh, self.item_health, self.item_health_r)
-    ensure_hand(mesh, self.item_health, self.item_health_l)
-    ensure_hand(mesh, self.item_grenade, self.item_grenade_r)
-    ensure_hand(mesh, self.item_grenade, self.item_grenade_l)
-
-    local key = self.item_potion_placement
-    if key then
-        local potion = mesh[key]
-        if not potion then
-            potion = {}
-            mesh[key] = potion
-        end
-        ensure_transform(potion[self.item_potion_l or self.item_potion_r] or potion)
-    end
 end
 
 local visibility_heroes = {
@@ -337,36 +260,62 @@ local function build_node_list(self)
     self.node_indices = indices
 end
 
-local function sync_weapon_nodes(self)
-    local inventory = ScriptUnit.extension(self.player_unit, "inventory_system")
-    local equipment = mod.equipment[self.mesh_name] or {}
-
-    local function node_index(slot, hand)
-        local data = slot and slot.item_data
-        if not data then return 1 end
-
-        local item = equipment[data.item_type]
-        local placement = item and (item[hand] or item)
-        local links = placement and placement.attachement_nodes
-        if not links then
-            local template = Weapons[data.template or data.temporary_template]
-            local link = template and template[hand .. "_hand_attachment_node_linking"]
-            if data.item_type == "we_javelin" and hand == "left" and template and template.ammo_data then
-                link = template.ammo_data.ammo_unit_attachment_node_linking
-            end
-            links = link and link.third_person and link.third_person.unwielded
+local function node_index(self, data, hand, key)
+    if not data or not hand then return end
+    local item = mod.equipment[self.mesh_name][key or data.item_type]
+    local placement = item and (item[hand] or item)
+    local links = placement and placement.attachement_nodes
+    if not links then
+        local template = Weapons[data.template or data.temporary_template]
+        local link = template and template[hand .. "_hand_attachment_node_linking"]
+        if data.item_type == "we_javelin" and hand == "left" and template and template.ammo_data then
+            link = template.ammo_data.ammo_unit_attachment_node_linking
         end
-        return links and links[1] and self.node_indices[links[1].source] or 1
+        links = link and link.third_person and link.third_person.unwielded
     end
+    return links and links[1] and self.node_indices[links[1].source]
+end
 
-    local melee = inventory:get_slot_data("slot_melee")
-    local ranged = inventory:get_slot_data("slot_ranged")
-    _node_melee_r = node_index(melee, "right")
-    _node_melee_l = node_index(melee, "left")
-    _node_ranged_r = node_index(ranged, "right")
-    _node_ranged_l = node_index(ranged, "left")
-    _node_career_skill_r = node_index(inventory:get_slot_data("slot_career_skill_weapon"), "right")
-    self.node_equipment = mod.equipment[self.mesh_name]
+function settings_menu.sync_potion(self, inventory)
+    local data = slot_item(inventory, "slot_potion")
+    local key = data and mod.get_placement_key(data.item_type, data.name)
+    local hand = data and (data.left_hand_unit and "left" or data.right_hand_unit and "right")
+    self.item_potion_placement, self.potion_hand = key, hand
+    if key then
+        local equipment = mod.equipment[self.mesh_name]
+        local item = equipment[key] or {}
+        equipment[key] = item
+        ensure_transform(item[hand] or item)
+    end
+    _node_potion = node_index(self, data, hand, key)
+end
+
+local function sync_equipment_nodes(self)
+    local inventory = ScriptUnit.extension(self.player_unit, "inventory_system")
+    local equipment = mod.equipment[self.mesh_name]
+    local melee = slot_item(inventory, "slot_melee")
+    local ranged = slot_item(inventory, "slot_ranged")
+    local skill = slot_item(inventory, "slot_career_skill_weapon")
+    local health = slot_item(inventory, "slot_healthkit")
+    local grenade = slot_item(inventory, "slot_grenade")
+    self.item_health = health and mod.get_placement_key(health.item_type, health.name)
+    self.item_health_l = health and health.left_hand_unit and "left"
+    self.item_health_r = health and health.right_hand_unit and "right"
+    self.item_grenade = grenade and grenade.right_hand_unit and mod.get_placement_key(grenade.item_type, grenade.name)
+    ensure_hand(equipment, self.item_health, self.item_health_r)
+    ensure_hand(equipment, self.item_health, self.item_health_l)
+    ensure_hand(equipment, self.item_grenade, "right")
+
+    _node_melee_r = node_index(self, melee, "right")
+    _node_melee_l = node_index(self, melee, "left")
+    _node_ranged_r = node_index(self, ranged, "right")
+    _node_ranged_l = node_index(self, ranged, "left")
+    _node_career_skill_r = node_index(self, skill, "right")
+    _node_health_r = node_index(self, health, self.item_health_r, self.item_health)
+    _node_health_l = node_index(self, health, self.item_health_l, self.item_health)
+    _node_grenade_r = node_index(self, grenade, "right", self.item_grenade)
+    self:sync_potion(inventory)
+    self.node_equipment = equipment
 end
 
 function settings_menu.open(self)
@@ -374,8 +323,7 @@ function settings_menu.open(self)
     if not player then return end
     settings_menu.get_equip_info(self)
     build_node_list(self)
-    sync_weapon_nodes(self)
-    _node_health_r, _node_health_l, _node_potion_l, _node_grenade_r, _node_grenade_l = 1, 1, 1, 1, 1
+    sync_equipment_nodes(self)
 
     if not mod.enter_editor_camera(player) then return end
     self._is_open = true
@@ -427,6 +375,7 @@ local function draw_visibility(self)
 end
 
 function settings_menu.set_attachment_node(self, placement, source)
+    if not source then return end
     local extension = mod.extensions[self.player_unit]
     if extension then
         extension:relink_placement(placement, source)
@@ -483,7 +432,7 @@ function settings_menu.draw(self)
     
 
     if self.node_equipment ~= mod.equipment[self.mesh_name] then
-        sync_weapon_nodes(self)
+        sync_equipment_nodes(self)
         mod:refresh_preview_placements()
     end
     local _player_nodes = self.player_nodes
@@ -569,7 +518,7 @@ function settings_menu.draw(self)
 
             if Imgui.tree_node("Nodes R", false) then
                 
-                if Imgui.begin_combo("Nodes R", _player_nodes[_node_melee_r]) then
+                if Imgui.begin_combo("Nodes R", _player_nodes[_node_melee_r] or "Unknown node") then
                     -- Loop over all nodes
                     for i = 1, #_player_nodes do
                         if Imgui.selectable(_player_nodes[i], _node_melee_r == i) then
@@ -647,7 +596,7 @@ function settings_menu.draw(self)
 
             if Imgui.tree_node("Nodes L", false) then
                           
-                if Imgui.begin_combo("Nodes L", _player_nodes[_node_melee_l]) then
+                if Imgui.begin_combo("Nodes L", _player_nodes[_node_melee_l] or "Unknown node") then
                     -- Loop over all nodes
                     for i = 1, #_player_nodes do
                         if Imgui.selectable(_player_nodes[i], _node_melee_l == i) then
@@ -734,7 +683,7 @@ function settings_menu.draw(self)
 
             if Imgui.tree_node("Nodes R", false) then
                                           
-                if Imgui.begin_combo("Nodes R", _player_nodes[_node_ranged_r]) then
+                if Imgui.begin_combo("Nodes R", _player_nodes[_node_ranged_r] or "Unknown node") then
                     -- Loop over all choices
                     for i = 1, #_player_nodes do
                         if Imgui.selectable(_player_nodes[i], _node_ranged_r == i) then
@@ -812,7 +761,7 @@ function settings_menu.draw(self)
 
             if Imgui.tree_node("Nodes L", false) then
                 
-                if Imgui.begin_combo("Nodes L", _player_nodes[_node_ranged_l]) then
+                if Imgui.begin_combo("Nodes L", _player_nodes[_node_ranged_l] or "Unknown node") then
                     -- Loop over all choices
                     for i = 1, #_player_nodes do
                         if Imgui.selectable(_player_nodes[i], _node_ranged_l == i) then
@@ -888,7 +837,7 @@ function settings_menu.draw(self)
         end
 
         if Imgui.tree_node("Minigun attachment node", false) then
-            if Imgui.begin_combo("Minigun node", _player_nodes[_node_career_skill_r]) then
+            if Imgui.begin_combo("Minigun node", _player_nodes[_node_career_skill_r] or "Unknown node") then
                 for i = 1, #_player_nodes do
                     if Imgui.selectable(_player_nodes[i], _node_career_skill_r == i) then
                         _node_career_skill_r = i
@@ -966,7 +915,7 @@ function settings_menu.draw(self)
     Imgui.tree_push("Tree_Pickups")
 
     -- Health_slot done
-    if self.item_health_type and self.item_health_type ~= nil and Imgui.tree_node(self.item_health, false) then
+    if self.item_health and Imgui.tree_node(self.item_health, false) then
         --left
         if self.item_health_l ~= nil then
             Imgui.text("Left:")
@@ -1016,7 +965,7 @@ function settings_menu.draw(self)
 
             if Imgui.tree_node("Nodes L", false) then
                 
-                if Imgui.begin_combo("Node L", _player_nodes[_node_health_l]) then
+                if Imgui.begin_combo("Node L", _player_nodes[_node_health_l] or "Unknown node") then
                     -- Loop over all nodes
                     for i = 1, #_player_nodes do
                         if Imgui.selectable(_player_nodes[i], _node_health_l == i) then
@@ -1091,7 +1040,7 @@ function settings_menu.draw(self)
 
             if Imgui.tree_node("Node R", false) then
                 
-                if Imgui.begin_combo("Node R", _player_nodes[_node_health_r]) then
+                if Imgui.begin_combo("Node R", _player_nodes[_node_health_r] or "Unknown node") then
                     -- Loop over all nodes
                     for i = 1, #_player_nodes do
                         if Imgui.selectable(_player_nodes[i], _node_health_r == i) then
@@ -1124,9 +1073,9 @@ function settings_menu.draw(self)
 
     -- Potion_slot done
         -- Potion slot
-    if self.item_potion_type and Imgui.tree_node(self.item_potion_placement, false) then
+    if self.item_potion_placement and Imgui.tree_node(self.item_potion_placement, false) then
         local item_data = mod.equipment[self.mesh_name][self.item_potion_placement]
-        local hand = self.item_potion_l or self.item_potion_r
+        local hand = self.potion_hand
         local placement = item_data[hand] or item_data
 
         local offset = placement.offset
@@ -1150,17 +1099,17 @@ function settings_menu.draw(self)
         Imgui.spacing()
 
         if Imgui.tree_node("Node potion", false) then
-            if Imgui.begin_combo("Node Potion", _player_nodes[_node_potion_l]) then
+            if Imgui.begin_combo("Node Potion", _player_nodes[_node_potion] or "Unknown node") then
                 for i = 1, #_player_nodes do
-                    if Imgui.selectable(_player_nodes[i], _node_potion_l == i) then
-                        _node_potion_l = i
+                    if Imgui.selectable(_player_nodes[i], _node_potion == i) then
+                        _node_potion = i
                     end
                 end
                 Imgui.end_combo()
             end
 
             if Imgui.button("Set new node Potion") then
-                self:set_attachment_node(placement, _player_nodes[_node_potion_l])
+                self:set_attachment_node(placement, _player_nodes[_node_potion])
             end
 
             Imgui.tree_pop()
@@ -1169,150 +1118,46 @@ function settings_menu.draw(self)
         Imgui.tree_pop()
     end
 
-    -- Grenade_slot done
-    if self.item_grenade_type and self.item_grenade_type ~= nil and Imgui.tree_node(self.item_grenade, false) then
-        --left
-        if self.item_grenade_l ~= nil then
-            Imgui.text("Left:")
-         
-            -- grenade l pos
+    if self.item_grenade and Imgui.tree_node(self.item_grenade, false) then
+        local placement = mod.equipment[self.mesh_name][self.item_grenade].right
 
-            local grenade_x_l = mod.equipment[self.mesh_name][self.item_grenade][self.item_grenade_l].offset[1]
-            local grenade_y_l = mod.equipment[self.mesh_name][self.item_grenade][self.item_grenade_l].offset[2]
-            local grenade_z_l = mod.equipment[self.mesh_name][self.item_grenade][self.item_grenade_l].offset[3]
-
-            grenade_x_l, grenade_y_l, grenade_z_l = Imgui.slider_float_3("Position left:", grenade_x_l, grenade_y_l, grenade_z_l, -0.5, 0.5)
-            
-            mod.equipment[self.mesh_name][self.item_grenade][self.item_grenade_l].offset[1] = grenade_x_l
-            mod.equipment[self.mesh_name][self.item_grenade][self.item_grenade_l].offset[2] = grenade_y_l
-            mod.equipment[self.mesh_name][self.item_grenade][self.item_grenade_l].offset[3] = grenade_z_l
-            
-            if Imgui.is_item_active() == true then 
-                changed_placement = mod.equipment[self.mesh_name][self.item_grenade][self.item_grenade_l]
-            end
-            
-            Imgui.spacing()
-            
-            -- grenade l rot
-
-            local grenade_r1_l = mod.equipment[self.mesh_name][self.item_grenade][self.item_grenade_l].angle[1]
-            local grenade_r2_l = mod.equipment[self.mesh_name][self.item_grenade][self.item_grenade_l].angle[2]
-            local grenade_r3_l = mod.equipment[self.mesh_name][self.item_grenade][self.item_grenade_l].angle[3]
-
-            grenade_r1_l, grenade_r2_l, grenade_r3_l = Imgui.slider_float_3("Rotation left:", grenade_r1_l, grenade_r2_l, grenade_r3_l, -math.pi, math.pi)
-        
-            mod.equipment[self.mesh_name][self.item_grenade][self.item_grenade_l].angle[1] = grenade_r1_l
-            mod.equipment[self.mesh_name][self.item_grenade][self.item_grenade_l].angle[2] = grenade_r2_l
-            mod.equipment[self.mesh_name][self.item_grenade][self.item_grenade_l].angle[3] = grenade_r3_l
-            
-            if Imgui.is_item_active() == true then 
-                changed_placement = mod.equipment[self.mesh_name][self.item_grenade][self.item_grenade_l]
-            end
-            
-
-            Imgui.spacing()
-            -- Nodes m r 
-
-            if Imgui.tree_node("Node L", false) then
-                
-                if Imgui.begin_combo("Node L", _player_nodes[_node_grenade_l]) then
-                    -- Loop over all nodes
-                    for i = 1, #_player_nodes do
-                        if Imgui.selectable(_player_nodes[i], _node_grenade_l == i) then
-                            
-                            _node_grenade_l = i
-                            
-                        end
-                    end
-                    
-                    Imgui.end_combo()
-                end
-                
-                if Imgui.button("Set new node L") then
-                    self:set_attachment_node(mod.equipment[self.mesh_name][self.item_grenade][self.item_grenade_l], _player_nodes[_node_grenade_l])
-                end
-
-                Imgui.tree_pop()
-            end           
-            
-            Imgui.spacing()
-            Imgui.spacing()
-            Imgui.spacing()
-        
+        local offset = placement.offset
+        offset[1], offset[2], offset[3] = Imgui.slider_float_3(
+            "Position right:", offset[1], offset[2], offset[3], -0.5, 0.5
+        )
+        if Imgui.is_item_active() then
+            changed_placement = placement
         end
-         --right
-        if self.item_grenade_r ~= nil then
-            Imgui.text("Right:")
-            
-            -- grenade r pos
 
-            local grenade_x_r = mod.equipment[self.mesh_name][self.item_grenade][self.item_grenade_r].offset[1]
-            local grenade_y_r = mod.equipment[self.mesh_name][self.item_grenade][self.item_grenade_r].offset[2]
-            local grenade_z_r = mod.equipment[self.mesh_name][self.item_grenade][self.item_grenade_r].offset[3]
+        Imgui.spacing()
 
-            grenade_x_r, grenade_y_r, grenade_z_r = Imgui.slider_float_3("Position right:", grenade_x_r, grenade_y_r, grenade_z_r, -0.5, 0.5)
-            
-            mod.equipment[self.mesh_name][self.item_grenade][self.item_grenade_r].offset[1] = grenade_x_r
-            mod.equipment[self.mesh_name][self.item_grenade][self.item_grenade_r].offset[2] = grenade_y_r
-            mod.equipment[self.mesh_name][self.item_grenade][self.item_grenade_r].offset[3] = grenade_z_r
-            
-            if Imgui.is_item_active() == true then 
-                changed_placement = mod.equipment[self.mesh_name][self.item_grenade][self.item_grenade_r]
-            end
-            
-            Imgui.spacing()
-            
-            -- grenade r rot
-
-            local grenade_r1_r = mod.equipment[self.mesh_name][self.item_grenade][self.item_grenade_r].angle[1]
-            local grenade_r2_r = mod.equipment[self.mesh_name][self.item_grenade][self.item_grenade_r].angle[2]
-            local grenade_r3_r = mod.equipment[self.mesh_name][self.item_grenade][self.item_grenade_r].angle[3]
-
-            grenade_r1_r, grenade_r2_r, grenade_r3_r = Imgui.slider_float_3("Rotation right:", grenade_r1_r, grenade_r2_r, grenade_r3_r, -math.pi, math.pi)
-        
-            mod.equipment[self.mesh_name][self.item_grenade][self.item_grenade_r].angle[1] = grenade_r1_r
-            mod.equipment[self.mesh_name][self.item_grenade][self.item_grenade_r].angle[2] = grenade_r2_r
-            mod.equipment[self.mesh_name][self.item_grenade][self.item_grenade_r].angle[3] = grenade_r3_r
-            
-            if Imgui.is_item_active() == true then 
-                changed_placement = mod.equipment[self.mesh_name][self.item_grenade][self.item_grenade_r]
-            end
-            
-
-            Imgui.spacing()
-           
-
-            if Imgui.tree_node("Node R", false) then
-                
-                if Imgui.begin_combo("Node R", _player_nodes[_node_grenade_r]) then
-                    -- Loop over all nodes
-                    for i = 1, #_player_nodes do
-                        if Imgui.selectable(_player_nodes[i], _node_grenade_r == i) then
-                            
-                            _node_grenade_r = i
-                            
-                        end
-                    end
-                    
-                    Imgui.end_combo()
-                end
-                
-                if Imgui.button("Set new node R") then
-                    self:set_attachment_node(mod.equipment[self.mesh_name][self.item_grenade][self.item_grenade_r], _player_nodes[_node_grenade_r])
-                end
-
-                Imgui.tree_pop()
-            end         
-            
-            Imgui.spacing()
-            Imgui.spacing()
-            Imgui.spacing()
-            
-            
+        local angle = placement.angle
+        angle[1], angle[2], angle[3] = Imgui.slider_float_3(
+            "Rotation right:", angle[1], angle[2], angle[3], -math.pi, math.pi
+        )
+        if Imgui.is_item_active() then
+            changed_placement = placement
         end
+
         Imgui.spacing()
-        Imgui.spacing()
-        Imgui.spacing()
+
+        if Imgui.tree_node("Node R", false) then
+            if Imgui.begin_combo("Node R", _player_nodes[_node_grenade_r] or "Unknown node") then
+                for i = 1, #_player_nodes do
+                    if Imgui.selectable(_player_nodes[i], _node_grenade_r == i) then
+                        _node_grenade_r = i
+                    end
+                end
+                Imgui.end_combo()
+            end
+
+            if Imgui.button("Set new node R") then
+                self:set_attachment_node(placement, _player_nodes[_node_grenade_r])
+            end
+
+            Imgui.tree_pop()
+        end
+
         Imgui.tree_pop()
     end
 
