@@ -347,10 +347,6 @@ local function equip_deus_potion(pickup_name)
 
 	inventory:destroy_slot(slot)
 	inventory:add_equipment(slot, item_data)
-	local menu = mod.settings_menu
-	if menu and menu._is_open and menu.player_unit == player_unit then
-		menu:sync_potion(inventory)
-	end
 
 	local extension = inventory.tpe_extension
 	if extension then
@@ -373,6 +369,10 @@ for _, pickup_name in ipairs(deus_potion_names) do
 	end)
 end
 --imgui debug
+--[[
+	Print all Imgui functions to console]]
+	
+	--[[
 local funcs = {}
 for k, v in pairs(Imgui) do
     table.insert(funcs, tostring(k) .. " (" .. type(v) .. ")")
@@ -382,3 +382,4 @@ table.sort(funcs)
 for _, name in ipairs(funcs) do
     print("[VT2 Imgui] " .. name)
 end
+]]--

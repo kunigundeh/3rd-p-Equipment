@@ -276,46 +276,57 @@ local function node_index(self, data, hand, key)
     return links and links[1] and self.node_indices[links[1].source]
 end
 
-function settings_menu.sync_potion(self, inventory)
-    local data = slot_item(inventory, "slot_potion")
-    local key = data and mod.get_placement_key(data.item_type, data.name)
-    local hand = data and (data.left_hand_unit and "left" or data.right_hand_unit and "right")
-    self.item_potion_placement, self.potion_hand = key, hand
-    if key then
-        local equipment = mod.equipment[self.mesh_name]
-        local item = equipment[key] or {}
-        equipment[key] = item
-        ensure_transform(item[hand] or item)
+function settings_menu.sync_pickup_nodes(self, inventory, slot_name)
+    local equipment = mod.equipment[self.mesh_name]
+
+    if not slot_name or slot_name == "slot_healthkit" then
+        local data = slot_item(inventory, "slot_healthkit")
+        local left = data and data.left_hand_unit and "left"
+        local right = data and data.right_hand_unit and "right"
+        local key = (left or right) and mod.get_placement_key(data.item_type, data.name)
+        self.item_health, self.item_health_l, self.item_health_r = key, left, right
+
+        ensure_hand(equipment, key, left)
+        ensure_hand(equipment, key, right)
+        _node_health_l = node_index(self, data, left, key)
+        _node_health_r = node_index(self, data, right, key)
     end
-    _node_potion = node_index(self, data, hand, key)
+
+    if not slot_name or slot_name == "slot_potion" then
+        local data = slot_item(inventory, "slot_potion")
+        local hand = data and (data.left_hand_unit and "left" or data.right_hand_unit and "right")
+        local key = hand and mod.get_placement_key(data.item_type, data.name)
+        self.item_potion_placement, self.potion_hand = key, hand
+        if key then
+            local item = equipment[key] or {}
+            equipment[key] = item
+            ensure_transform(item[hand] or item)
+        end
+        _node_potion = node_index(self, data, hand, key)
+    end
+
+    if not slot_name or slot_name == "slot_grenade" then
+        local data = slot_item(inventory, "slot_grenade")
+        local key = data and data.right_hand_unit and mod.get_placement_key(data.item_type, data.name)
+        self.item_grenade = key
+        ensure_hand(equipment, key, "right")
+        _node_grenade_r = key and node_index(self, data, "right", key)
+    end
 end
 
 local function sync_equipment_nodes(self)
     local inventory = ScriptUnit.extension(self.player_unit, "inventory_system")
-    local equipment = mod.equipment[self.mesh_name]
     local melee = slot_item(inventory, "slot_melee")
     local ranged = slot_item(inventory, "slot_ranged")
     local skill = slot_item(inventory, "slot_career_skill_weapon")
-    local health = slot_item(inventory, "slot_healthkit")
-    local grenade = slot_item(inventory, "slot_grenade")
-    self.item_health = health and mod.get_placement_key(health.item_type, health.name)
-    self.item_health_l = health and health.left_hand_unit and "left"
-    self.item_health_r = health and health.right_hand_unit and "right"
-    self.item_grenade = grenade and grenade.right_hand_unit and mod.get_placement_key(grenade.item_type, grenade.name)
-    ensure_hand(equipment, self.item_health, self.item_health_r)
-    ensure_hand(equipment, self.item_health, self.item_health_l)
-    ensure_hand(equipment, self.item_grenade, "right")
 
     _node_melee_r = node_index(self, melee, "right")
     _node_melee_l = node_index(self, melee, "left")
     _node_ranged_r = node_index(self, ranged, "right")
     _node_ranged_l = node_index(self, ranged, "left")
     _node_career_skill_r = node_index(self, skill, "right")
-    _node_health_r = node_index(self, health, self.item_health_r, self.item_health)
-    _node_health_l = node_index(self, health, self.item_health_l, self.item_health)
-    _node_grenade_r = node_index(self, grenade, "right", self.item_grenade)
-    self:sync_potion(inventory)
-    self.node_equipment = equipment
+    self:sync_pickup_nodes(inventory)
+    self.node_equipment = mod.equipment[self.mesh_name]
 end
 
 function settings_menu.open(self)
@@ -375,14 +386,31 @@ local function draw_visibility(self)
 end
 
 function settings_menu.set_attachment_node(self, placement, source)
-    if not source then return end
+    if not source or not Unit.alive(self.player_unit) then return false end
     local extension = mod.extensions[self.player_unit]
     if extension then
-        extension:relink_placement(placement, source)
+        if not extension:relink_placement(placement, source) then return false end
     else
+        if not Unit.has_node(self.player_unit, source) then
+            if placement == mod.trinkets[self.mesh_name] then return false end
+            local cosmetic = ScriptUnit.has_extension(self.player_unit, "cosmetic_system")
+            local mesh = cosmetic and cosmetic:get_third_person_mesh_unit()
+            if not mesh or not Unit.alive(mesh) or not Unit.has_node(mesh, source) then return false end
+        end
         placement.attachement_nodes = { { target = 0, source = source } }
     end
     mod:refresh_preview_placements(self.mesh_name, placement, true)
+    return true
+end
+
+local function apply_node(self, placement, index, slot, hand)
+    if self:set_attachment_node(placement, self.player_nodes[index]) then return index end
+    if not Unit.alive(self.player_unit) then return end
+    local inventory = ScriptUnit.has_extension(self.player_unit, "inventory_system")
+    local data = inventory and slot_item(inventory, slot)
+    if data then
+        return node_index(self, data, hand, mod.get_placement_key(data.item_type, data.name))
+    end
 end
 
 local function draw_trinket_node(self, placement)
@@ -417,6 +445,7 @@ local function draw_trinket_node(self, placement)
     end
     if Imgui.button("Set trinket attachment node") and selected then
         self:set_attachment_node(placement, selected)
+        self.trinket_node = nil
     end
     Imgui.tree_pop()
 end
@@ -532,7 +561,7 @@ function settings_menu.draw(self)
                 end
                 
                 if Imgui.button("Set new node R") then
-                    self:set_attachment_node(mod.equipment[self.mesh_name][self.item_melee_type][self.item_melee_r], _player_nodes[_node_melee_r])
+                    _node_melee_r = apply_node(self, mod.equipment[self.mesh_name][self.item_melee_type][self.item_melee_r], _node_melee_r, "slot_melee", "right")
                 end
 
                 Imgui.tree_pop()
@@ -610,7 +639,7 @@ function settings_menu.draw(self)
                 end
                 
                 if Imgui.button("Set new node L") then
-                    self:set_attachment_node(mod.equipment[self.mesh_name][self.item_melee_type][self.item_melee_l], _player_nodes[_node_melee_l])
+                    _node_melee_l = apply_node(self, mod.equipment[self.mesh_name][self.item_melee_type][self.item_melee_l], _node_melee_l, "slot_melee", "left")
                 end
 
                 Imgui.tree_pop()
@@ -697,7 +726,7 @@ function settings_menu.draw(self)
                 end
                 
                 if Imgui.button("Set new node R") then
-                    self:set_attachment_node(mod.equipment[self.mesh_name][self.item_ranged_type][self.item_ranged_r], _player_nodes[_node_ranged_r])
+                    _node_ranged_r = apply_node(self, mod.equipment[self.mesh_name][self.item_ranged_type][self.item_ranged_r], _node_ranged_r, "slot_ranged", "right")
                 end
 
                 Imgui.tree_pop()
@@ -775,7 +804,7 @@ function settings_menu.draw(self)
                 end
                 
                 if Imgui.button("Set new node L") then
-                    self:set_attachment_node(mod.equipment[self.mesh_name][self.item_ranged_type][self.item_ranged_l], _player_nodes[_node_ranged_l])
+                    _node_ranged_l = apply_node(self, mod.equipment[self.mesh_name][self.item_ranged_type][self.item_ranged_l], _node_ranged_l, "slot_ranged", "left")
                 end
 
                 Imgui.tree_pop()
@@ -848,7 +877,7 @@ function settings_menu.draw(self)
             end
 
             if Imgui.button("Set minigun attachment node") then
-                self:set_attachment_node(minigun_data, _player_nodes[_node_career_skill_r])
+                _node_career_skill_r = apply_node(self, minigun_data, _node_career_skill_r, "slot_career_skill_weapon", "right")
             end
 
             Imgui.tree_pop()
@@ -917,7 +946,7 @@ function settings_menu.draw(self)
     -- Health_slot done
     if self.item_health and Imgui.tree_node(self.item_health, false) then
         --left
-        if self.item_health_l ~= nil then
+        if self.item_health_l then
             Imgui.text("Left:")
     
             Imgui.spacing()
@@ -979,7 +1008,7 @@ function settings_menu.draw(self)
                 end
                 
                 if Imgui.button("Set new node L") then
-                    self:set_attachment_node(mod.equipment[self.mesh_name][self.item_health][self.item_health_l], _player_nodes[_node_health_l])
+                    _node_health_l = apply_node(self, mod.equipment[self.mesh_name][self.item_health][self.item_health_l], _node_health_l, "slot_healthkit", "left")
                 end
 
                 Imgui.tree_pop()
@@ -994,7 +1023,7 @@ function settings_menu.draw(self)
     
         --right
     
-        if self.item_health_r ~= nil then
+        if self.item_health_r then
             Imgui.text("Right:")
         
             Imgui.spacing()
@@ -1054,7 +1083,7 @@ function settings_menu.draw(self)
                 end
                 
                 if Imgui.button("Set new node R") then
-                    self:set_attachment_node(mod.equipment[self.mesh_name][self.item_health][self.item_health_r], _player_nodes[_node_health_r])
+                    _node_health_r = apply_node(self, mod.equipment[self.mesh_name][self.item_health][self.item_health_r], _node_health_r, "slot_healthkit", "right")
                 end
 
                 Imgui.tree_pop()
@@ -1109,7 +1138,7 @@ function settings_menu.draw(self)
             end
 
             if Imgui.button("Set new node Potion") then
-                self:set_attachment_node(placement, _player_nodes[_node_potion])
+                _node_potion = apply_node(self, placement, _node_potion, "slot_potion", hand)
             end
 
             Imgui.tree_pop()
@@ -1152,7 +1181,7 @@ function settings_menu.draw(self)
             end
 
             if Imgui.button("Set new node R") then
-                self:set_attachment_node(placement, _player_nodes[_node_grenade_r])
+                _node_grenade_r = apply_node(self, placement, _node_grenade_r, "slot_grenade", "right")
             end
 
             Imgui.tree_pop()

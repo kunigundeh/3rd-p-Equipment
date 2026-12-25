@@ -228,18 +228,9 @@ local function apply_transform(unit, data)
     Unit.set_local_rotation(unit, 0, rotation)
 end
 
-local default_trinket = {
-    attachement_nodes = AttachmentNodeLinking.trophies.hanging.slot_trinket_1,
-    offset = {0, 0, 0},
-    angle = {0, 0, 0},
-}
-
 local function apply_trinket(previewer, data)
     local state = previewer._tpe_trinket
-    if not data or not data.attachement_nodes or not data.attachement_nodes[1]
-        or not data.offset or not data.angle then
-        data = default_trinket
-    end
+    data = mod.resolve_trinket_placement(data)
     link_preview_unit(previewer, state, previewer.character_unit, data.attachement_nodes)
     apply_transform(state.unit, data)
 end

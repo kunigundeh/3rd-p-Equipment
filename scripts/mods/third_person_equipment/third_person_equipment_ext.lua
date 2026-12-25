@@ -135,12 +135,11 @@ ThirdPersonEquipmentExtension.destroy = function(self)
 end
 
 ThirdPersonEquipmentExtension.update = function(self)
-	if self.update_trinket then
-		self:add_trinket(self.unit)
-	end
 	if self.add_all_queue then
-		self:add_all()
 		self.add_all_queue = false
+		self:add_all()
+	elseif self.update_trinket then
+		self:add_trinket()
 	end
 	if self.delayed_visibility_check then
 		self:set_equipment_visibility()
@@ -365,37 +364,56 @@ ThirdPersonEquipmentExtension.offset_unit_by_mesh = function(self, unit, item_ty
 	end
 end
 
-local function apply_trinket_transform(unit, placement)
-	local offset, angle = placement.offset, placement.angle
-	if offset and angle then
-		Unit.set_local_position(unit, 0, Vector3(offset[1], offset[2], offset[3]))
-		Unit.set_local_rotation(unit, 0, radians_to_quaternion(angle[1], angle[2], angle[3]))
+local default_trinket = {
+	attachement_nodes = AttachmentNodeLinking.trophies.hanging.slot_trinket_1,
+	offset = {0, 0, 0},
+	angle = {0, 0, 0},
+}
+
+function mod.resolve_trinket_placement(data)
+	if data and data.attachement_nodes and data.attachement_nodes[1] and data.offset and data.angle then
+		return data
 	end
+	return default_trinket
+end
+
+local function apply_trinket_placement(self, unit, data)
+	local placement = mod.resolve_trinket_placement(data)
+	local nodes = placement.attachement_nodes
+	if self.trinket_nodes ~= nodes then
+		if self.trinket_nodes then
+			AttachmentUtils.unlink(self.world, unit)
+		end
+		AttachmentUtils.link(self.world, self.unit, unit, nodes)
+		self.trinket_nodes = nodes
+	end
+
+	local offset, angle = placement.offset, placement.angle
+	Unit.set_local_position(unit, 0, Vector3(offset[1], offset[2], offset[3]))
+	Unit.set_local_rotation(unit, 0, radians_to_quaternion(angle[1], angle[2], angle[3]))
 end
 
 ThirdPersonEquipmentExtension.relink_placement = function(self, placement, source)
-	if not Unit.alive(self.unit) then
-		return
+	if not source or not Unit.alive(self.unit) then
+		return false
 	end
 
 	local mesh_name, mesh = self:get_player_mesh()
 	if placement == mod.trinkets[mesh_name] then
 		if not Unit.has_node(self.unit, source) then
-			return
+			return false
 		end
 
 		placement.attachement_nodes = { { target = 0, source = source } }
 		local trinket = self.attached_trophies.trinket
 		if Unit.alive(trinket) then
-			AttachmentUtils.unlink(self.world, trinket)
-			AttachmentUtils.link(self.world, self.unit, trinket, placement.attachement_nodes)
-			apply_trinket_transform(trinket, placement)
+			apply_trinket_placement(self, trinket, placement)
 		end
-		return
+		return true
 	end
 
 	if not mesh or not Unit.alive(mesh) or not (Unit.has_node(mesh, source) or Unit.has_node(self.unit, source)) then
-		return
+		return false
 	end
 
 	placement.attachement_nodes = { { target = 0, source = source } }
@@ -404,6 +422,7 @@ ThirdPersonEquipmentExtension.relink_placement = function(self, placement, sourc
 			self:update_unit_placement(unit, placement, mesh)
 		end
 	end
+	return true
 end
 
 ThirdPersonEquipmentExtension.update_unit_placement = function(self, unit, changed_placement, mesh)
@@ -455,12 +474,9 @@ ThirdPersonEquipmentExtension.refresh_placements = function(self)
 		end
 	end
 
-	local trinket_unit = self.attached_trophies["trinket"]
-	local mesh_name = self:get_player_mesh()
-	local trinket_data = mod.trinkets[mesh_name]
-
-	if Unit.alive(trinket_unit) and trinket_data then
-		apply_trinket_transform(trinket_unit, trinket_data)
+	local trinket_unit = self.attached_trophies.trinket
+	if Unit.alive(trinket_unit) then
+		apply_trinket_placement(self, trinket_unit, mod.trinkets[self:get_player_mesh()])
 	end
 end
 
@@ -640,7 +656,7 @@ ThirdPersonEquipmentExtension.add_all = function(self)
 		end
     end
 
-	self:add_trinket(self.unit)
+	self:add_trinket()
 
 	if not self:is_local_player() then
 		self.show = true
@@ -660,7 +676,7 @@ ThirdPersonEquipmentExtension.get_player_mesh = function(self)
 	local units_cosmetic_extension = ScriptUnit.has_extension(self.unit, "cosmetic_system")
 	if units_cosmetic_extension then
 		local mesh = units_cosmetic_extension:get_third_person_mesh_unit()
-		self.mesh_queue = false
+		if not mesh or not Unit.alive(mesh) then return nil, nil end
 		return Unit.get_data(mesh, "unit_name"), mesh
 	end
 	return nil, nil
@@ -674,44 +690,22 @@ ThirdPersonEquipmentExtension.queue_trinket = function(self, trinket_name)
 	self.update_trinket = true
 end
 
-ThirdPersonEquipmentExtension.trinket_name = function(self)
+ThirdPersonEquipmentExtension.add_trinket = function(self)
 	self.update_trinket = false
-	return self.trinketName
-end
+	local name = self.trinketName
+	if not name or not Unit.alive(self.unit) then return end
 
-ThirdPersonEquipmentExtension.add_trinket = function(self, player_unit)
-	local unit_spawner = Managers.state.unit_spawner --needs to be a class variable
-	local world = self.world --needs to be a class variable
-
-	local mesh_name, _ = self:get_player_mesh()
-	local trinket_name = self:trinket_name()
-
-	if trinket_name then
-		local package_name = mod.trinket_lookup[trinket_name] or mod.trinket_lookup["trinket_11"]
-
-		local current_trinket_unit = self.attached_trophies["trinket"]
-		if current_trinket_unit then
-			local current_trinket_name = Unit.get_data(current_trinket_unit, "unit_name")
-			if current_trinket_name == package_name then
-				return
-			end
-		end
-
-		if self.attached_trophies["trinket"] then
-			self:remove_trinket()
-		end
-
+	local package_name = mod.trinket_lookup[name] or mod.trinket_lookup.trinket_11
+	local unit = self.attached_trophies.trinket
+	if not Unit.alive(unit) or Unit.get_data(unit, "unit_name") ~= package_name then
+		if unit then self:remove_trinket() end
 		Managers.package:load(package_name, "global")
-		local item_unit = unit_spawner:spawn_local_unit(package_name)
-
-		local item_attach_data = mod.trinkets[mesh_name]
-		AttachmentUtils.link(world, player_unit, item_unit, item_attach_data.attachement_nodes)
-		apply_trinket_transform(item_unit, item_attach_data)
-
-		self.attached_trophies["trinket"] = item_unit
-
-		self:set_trinket_visibility(item_unit)
+		unit = Managers.state.unit_spawner:spawn_local_unit(package_name)
+		self.attached_trophies.trinket = unit
+		self:set_trinket_visibility(unit)
 	end
+
+	apply_trinket_placement(self, unit, mod.trinkets[self:get_player_mesh()])
 end
 
 ThirdPersonEquipmentExtension.set_trinket_visibility = function(self, trinket_unit)
@@ -726,8 +720,9 @@ ThirdPersonEquipmentExtension.remove_trinket = function(self)
 	local trinket_unit = self.attached_trophies["trinket"]
 	if Unit.alive(trinket_unit) then
 		unit_spawner:mark_for_deletion(trinket_unit)
-		self.attached_trophies["trinket"] = nil
 	end
+	self.attached_trophies.trinket = nil
+	self.trinket_nodes = nil
 end
 
 ThirdPersonEquipmentExtension.remove_all = function(self)

@@ -190,6 +190,20 @@ mod:hook_safe(AnimationSystem, "rpc_anim_event", function(self, channel_id, anim
 end)
 
 
+local pickup_slots = {
+    slot_healthkit = true,
+    slot_potion = true,
+    slot_grenade = true,
+}
+
+local function refresh_pickup_editor(inventory, slot_name, ...)
+    local menu = mod.settings_menu
+    if menu and menu._is_open and pickup_slots[slot_name] and inventory._unit == menu.player_unit then
+        menu:sync_pickup_nodes(inventory, slot_name)
+    end
+    return ...
+end
+
 local destroy_slot = function(func, self, slot_name, ...)
 	if self.tpe_extension then
 		local is_engineer_minigun = slot_name == "slot_career_skill_weapon"
@@ -205,7 +219,7 @@ local destroy_slot = function(func, self, slot_name, ...)
 	else
 		-- mod:echo("destroy_slot not executed")
 	end
-	return func(self, slot_name, ...)
+	return refresh_pickup_editor(self, slot_name, func(self, slot_name, ...))
 end
 mod:hook(SimpleInventoryExtension, "destroy_slot", destroy_slot)
 mod:hook(SimpleHuskInventoryExtension, "destroy_slot", destroy_slot)
@@ -223,6 +237,8 @@ mod:hook_safe(SimpleHuskInventoryExtension, "update", update)
 mod:hook_safe(SimpleInventoryExtension, "add_equipment", function(self, slot_name)
 	if slot_name == "slot_career_skill_weapon" and self.tpe_extension then
 		self.tpe_extension:refresh_career_skill_weapon()
+	else
+		refresh_pickup_editor(self, slot_name)
 	end
 end)
 
