@@ -348,11 +348,6 @@ local function equip_deus_potion(pickup_name)
 	inventory:destroy_slot(slot)
 	inventory:add_equipment(slot, item_data)
 
-	local extension = inventory.tpe_extension
-	if extension then
-		extension:queue_add_all()
-	end
-
 	-- mod:echo("Equipped: " .. pickup.item_name)
 end
 

@@ -494,16 +494,32 @@ end
 --[[
 	Adds equipment to a slot with given slot data
 --]]
-ThirdPersonEquipmentExtension.add_additional_slots = function(self, slot_name)
-	local additional_items = self.inventory_extension._additional_items
-
-	for _, additional_data in pairs(additional_items) do
-		for _,item_data in pairs(additional_data['items']) do
-			if type(item_data) == "table" then
-				local item_name = item_data.name
-				self:add_item_to_slot(slot_name, item_name, '')
-			end
+local function add_stored_items(self, slot_name, items)
+	for _, item in pairs(items) do
+		if type(item) == "table" then
+			self:add_item_to_slot(slot_name, item.name, "")
 		end
+	end
+end
+
+ThirdPersonEquipmentExtension.add_additional_slots = function(self, slot_name)
+	for _, data in pairs(self.inventory_extension._additional_items) do
+		add_stored_items(self, slot_name, data.items)
+	end
+end
+
+ThirdPersonEquipmentExtension.refresh_pickup_slot = function(self, slot_name)
+	self:clear_slot(slot_name)
+	if self.show_pickups ~= true then return end
+
+	local inventory = self.inventory_extension
+	local slot = inventory:get_slot_data(slot_name)
+	if not slot or not slot.item_data then return end
+
+	self:add_item_to_slot(slot_name, slot.item_data.name, slot.skin)
+	local stored = inventory:get_additional_items(slot_name)
+	if stored then
+		add_stored_items(self, slot_name, stored)
 	end
 end
 

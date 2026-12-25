@@ -38,22 +38,26 @@ end
 mod:hook_safe(SimpleInventoryExtension, "store_additional_item", add_additional_item)
 mod:hook_safe(SimpleInventoryExtension, "remove_additional_item", add_additional_item)
 
---[[
-    Sync trinkets slots on hotjoin
---]]
+local pickup_slots = {
+    slot_healthkit = true,
+    slot_potion = true,
+    slot_grenade = true,
+}
+
 local main_slots = {
 	slot_melee = "slot_melee",
 	slot_ranged = "slot_ranged",
 	slot_trinket_1 = "slot_trinket_1",
-	slot_healthkit = "slot_healthkit",
-	slot_potion = "slot_potion",
-	slot_grenade = "slot_grenade",
 }
 mod:hook_safe(LoadoutUtils, "sync_loadout_slot", function(player, slot_name, item, sync_to_specific_peer_id)
-	if main_slots[slot_name] then
+	if pickup_slots[slot_name] or main_slots[slot_name] then
 		local player_unit = player.player_unit
 		if player_unit then
 			local tpe_ext = mod.extensions[player_unit]
+			if tpe_ext and pickup_slots[slot_name] and not sync_to_specific_peer_id then
+				tpe_ext:refresh_pickup_slot(slot_name)
+				return
+			end
 			local item_name = item.key or item.skin
 			if tpe_ext and item_name then
 				if string.find(item_name, "trinket") then
@@ -84,7 +88,9 @@ mod:hook_safe(InventorySystem, "rpc_add_equipment", function(self, channel_id, g
 	local tpe_ext = mod.extensions[unit]
 	if tpe_ext then
 		local slot_name = NetworkLookup.equipment_slots[slot_id]
-		if main_slots[slot_name] then
+		if pickup_slots[slot_name] then
+			tpe_ext:refresh_pickup_slot(slot_name)
+		elseif main_slots[slot_name] then
 			local item_name = NetworkLookup.item_names[item_name_id]
 			local skin_name = NetworkLookup.weapon_skins[weapon_skin_id]
 			tpe_ext:add_item_to_slot(slot_name, item_name, skin_name)
@@ -189,12 +195,6 @@ mod:hook_safe(AnimationSystem, "rpc_anim_event", function(self, channel_id, anim
 	end
 end)
 
-
-local pickup_slots = {
-    slot_healthkit = true,
-    slot_potion = true,
-    slot_grenade = true,
-}
 
 local function refresh_pickup_editor(inventory, slot_name, ...)
     local menu = mod.settings_menu
