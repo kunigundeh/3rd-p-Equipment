@@ -161,23 +161,13 @@ end
     Reload extensions
 --]]
 mod.reload_extensions = function(self, profile)
-	for _, extension in pairs(self.extensions) do
-		if not profile or extension.profile == profile then
-			local inventory_extension = ScriptUnit.extension(extension.unit, "inventory_system")
-			extension.show_pickups = mod:get("setting_show_pickups")
-			extension:reload()
-			extension:set_equipment_visibility()
-
-			local active_slot = inventory_extension["_equipment"].wielded_slot
-			local career_extension = ScriptUnit.extension(extension.unit, "career_system")
-				
-			local career_name = career_extension:career_name()
-			local item_two = BackendUtils.get_loadout_item(career_name, active_slot)
-
-			BackendUtils.set_loadout_item(item_two.backend_id, career_name, active_slot)
-			inventory_extension:create_equipment_in_slot(active_slot, item_two.backend_id)
-		end
-	end
+    local show_pickups = self:get("setting_show_pickups")
+    for _, extension in pairs(self.extensions) do
+        if (not profile or extension.profile == profile) and Unit.alive(extension.unit) then
+            extension.show_pickups = show_pickups
+            extension:reload()
+        end
+    end
 end
 
 -- ##### ██╗  ██╗ ██████╗  ██████╗ ██╗  ██╗███████╗ ###################################################################

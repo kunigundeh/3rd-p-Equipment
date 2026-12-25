@@ -1401,10 +1401,10 @@ function settings_menu.draw(self)
     end
     text_disabled("Reloads all extensions and refreshes the placements. Usually only needed for development purposes.")
     
-    --[[
+    
     Imgui.separator()
-    mod.draw_export_button(self.mesh_name)
-    ]]--
+    --mod.draw_export_button(self.mesh_name)
+    
 
 
     if changed_placement then
