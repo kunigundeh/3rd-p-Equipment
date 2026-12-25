@@ -28,6 +28,11 @@ local function mesh_name(previewer)
     return attachment and attachment.unit
 end
 
+local function weapon_visible(previewer, context)
+    local equipment = mod.equipment[mesh_name(previewer)]
+    return mod.item_visible(equipment and equipment[context.item_type], context.hand)
+end
+
 local function link_preview_unit(previewer, state, parent, nodes)
     local first = nodes and nodes[1]
     if not first then return end
@@ -122,7 +127,7 @@ local function apply_preview_weapon_placements(previewer, item_name, spawn_data)
                     apply_weapon(context)
                 end
 
-                Unit.set_unit_visibility(unit, equipment_visible(previewer))
+                Unit.set_unit_visibility(unit, equipment_visible(previewer) and weapon_visible(previewer, context))
             end
         end
     end
@@ -262,7 +267,7 @@ local function spawn_preview_trinket(previewer)
     previewer._tpe_trinket = { unit = unit }
     apply_trinket(previewer, mod.trinkets[current_mesh_name])
 
-    Unit.set_unit_visibility(unit, equipment_visible(previewer))
+    Unit.set_unit_visibility(unit, equipment_visible(previewer) and mod.item_visible(mod.trinkets[current_mesh_name]))
 end
 
 local preview_hooks_installed = false
@@ -288,9 +293,14 @@ local function install_preview_hooks()
             local slot = InventorySettings.slots_by_slot_index[slot_index]
 
             if slot and (slot.type == "melee" or slot.type == "ranged") and slot.type ~= previewer._wielded_slot_type then
-                for _, unit in pairs(slot_units) do
+                for hand, unit in pairs(slot_units) do
                     if Unit.alive(unit) then
-                        Unit.set_unit_visibility(unit, visible)
+                        local context = previewer._tpe_weapons and previewer._tpe_weapons[slot.type .. hand]
+                        local show = visible
+                        if show and context and context.unit == unit then
+                            show = weapon_visible(previewer, context)
+                        end
+                        Unit.set_unit_visibility(unit, show)
                     end
                 end
             end
@@ -299,7 +309,7 @@ local function install_preview_hooks()
         local trinket_unit = previewer._tpe_trinket and previewer._tpe_trinket.unit
 
         if trinket_unit and Unit.alive(trinket_unit) then
-            Unit.set_unit_visibility(trinket_unit, visible)
+            Unit.set_unit_visibility(trinket_unit, visible and mod.item_visible(mod.trinkets[mesh_name(previewer)]))
         end
     end
 
@@ -369,9 +379,10 @@ function mod:refresh_preview_placements(edited_mesh, changed, relink)
     end
 end
 
-function mod:refresh_preview_visibility(name)
+function mod:refresh_preview_visibility(name, mesh)
     for previewer in pairs(previews) do
-        if previewer._current_career_name == name and Unit.alive(previewer.character_unit) then
+        if (not name or previewer._current_career_name == name) and (not mesh or mesh_name(previewer) == mesh)
+            and previewer._equipment_units and Unit.alive(previewer.character_unit) then
             mod.update_preview_visibility(previewer, previewer.character_unit_visible == true)
         end
     end

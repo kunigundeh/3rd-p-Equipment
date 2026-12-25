@@ -450,6 +450,21 @@ local function draw_trinket_node(self, placement)
     Imgui.tree_pop()
 end
 
+local function draw_item_visibility(self, label, item, hand)
+    local visible = mod.item_visible(item, hand)
+    local checked = Imgui.checkbox(label, visible)
+    if checked == visible then return end
+
+    local placement = hand and item[hand] or item
+    placement.visible = checked
+    for unit, extension in pairs(mod.extensions) do
+        if Unit.alive(unit) and extension:get_player_mesh() == self.mesh_name then
+            extension:set_equipment_visibility()
+        end
+    end
+    mod:refresh_preview_visibility(nil, self.mesh_name)
+end
+
 function settings_menu.draw(self)
 
     Imgui.begin_window("Third Person Equipment Redux - Settings")
@@ -492,6 +507,7 @@ function settings_menu.draw(self)
     if Imgui.tree_node("Weapon 1: " .. self.item_melee_type, false) then 
         --right
         if self.item_melee_r ~= nil then
+            draw_item_visibility(self, "Visible (right)##melee", mod.equipment[self.mesh_name][self.item_melee_type], "right")
             Imgui.text("Right:") 
 
             -- right pos
@@ -573,6 +589,7 @@ function settings_menu.draw(self)
 
         --left
         if self.item_melee_l ~= nil then
+            draw_item_visibility(self, "Visible (left)##melee", mod.equipment[self.mesh_name][self.item_melee_type], "left")
            
             Imgui.text("Left:") 
 
@@ -659,6 +676,7 @@ function settings_menu.draw(self)
     -- Weapon 2 --done
     if Imgui.tree_node("Weapon 2: " .. self.item_ranged_type, false) then 
         if self.item_ranged_r ~= nil then
+            draw_item_visibility(self, "Visible (right)##ranged", mod.equipment[self.mesh_name][self.item_ranged_type], "right")
             -- right pos
             Imgui.text("Right:") 
             local ranged_x_r = mod.equipment[self.mesh_name][self.item_ranged_type][self.item_ranged_r].offset[1]
@@ -738,6 +756,7 @@ function settings_menu.draw(self)
         end
 
         if self.item_ranged_l ~= nil then
+            draw_item_visibility(self, "Visible (left)##ranged", mod.equipment[self.mesh_name][self.item_ranged_type], "left")
             --left pos
             Imgui.text("Left:") 
 
@@ -822,6 +841,7 @@ function settings_menu.draw(self)
 
     if self.item_career_skill_type and Imgui.tree_node("Engineer Minigun", false) then
         local minigun_data = mod.equipment[self.mesh_name][self.item_career_skill_type].right
+        draw_item_visibility(self, "Visible##minigun", mod.equipment[self.mesh_name][self.item_career_skill_type], "right")
 
         Imgui.text("Right:")
 
@@ -888,6 +908,7 @@ function settings_menu.draw(self)
     
     -- Trinket --done
     if Imgui.tree_node("Trinket : " .. self.item_trinket, false) then
+        draw_item_visibility(self, "Visible##trinket", mod.trinkets[self.mesh_name])
         --Imgui.text("Trinket: " .. self.item_trinket)
         Imgui.spacing()
          
@@ -947,6 +968,7 @@ function settings_menu.draw(self)
     if self.item_health and Imgui.tree_node(self.item_health, false) then
         --left
         if self.item_health_l then
+            draw_item_visibility(self, "Visible (left)##health", mod.equipment[self.mesh_name][self.item_health], "left")
             Imgui.text("Left:")
     
             Imgui.spacing()
@@ -1024,6 +1046,7 @@ function settings_menu.draw(self)
         --right
     
         if self.item_health_r then
+            draw_item_visibility(self, "Visible (right)##health", mod.equipment[self.mesh_name][self.item_health], "right")
             Imgui.text("Right:")
         
             Imgui.spacing()
@@ -1106,6 +1129,7 @@ function settings_menu.draw(self)
         local item_data = mod.equipment[self.mesh_name][self.item_potion_placement]
         local hand = self.potion_hand
         local placement = item_data[hand] or item_data
+        draw_item_visibility(self, "Visible##potion", item_data, hand)
 
         local offset = placement.offset
         offset[1], offset[2], offset[3] = Imgui.slider_float_3(
@@ -1149,6 +1173,7 @@ function settings_menu.draw(self)
 
     if self.item_grenade and Imgui.tree_node(self.item_grenade, false) then
         local placement = mod.equipment[self.mesh_name][self.item_grenade].right
+        draw_item_visibility(self, "Visible##grenade", mod.equipment[self.mesh_name][self.item_grenade], "right")
 
         local offset = placement.offset
         offset[1], offset[2], offset[3] = Imgui.slider_float_3(

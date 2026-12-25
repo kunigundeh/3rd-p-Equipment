@@ -133,6 +133,7 @@ local function apply_preset(name)
     if mod.extensions and next(mod.extensions) then
         mod:reload_extensions()
     end
+    mod:refresh_preview_visibility()
 
     return true
 end
@@ -483,6 +484,7 @@ local function restore_selected_placements(selected_meshes)
     if mod.extensions and next(mod.extensions) then
         mod:reload_extensions()
     end
+    mod:refresh_preview_visibility()
     status = "Defaults applied. Use Save or Save as to keep changes."
 end
 
