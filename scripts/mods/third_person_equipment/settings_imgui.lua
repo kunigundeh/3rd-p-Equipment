@@ -1296,7 +1296,7 @@ function settings_menu.draw(self)
 
     if Imgui.button("Reload") then
         mod:reload_extensions()
-        -- mod:echo("Reloaded")
+        mod:echo("Reloaded")
     end
     text_disabled("Reloads all extensions and refreshes the placements. Usually only needed for development purposes.")
     

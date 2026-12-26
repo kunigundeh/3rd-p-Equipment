@@ -36,6 +36,10 @@ end
 mod.is_engineer_minigun_slot = is_engineer_minigun_slot
 
 local function get_placement_key(item_type, item_name)
+	if item_name == "grenade_engineer" then
+		return "grenade_frag_01"
+	end
+
 	if item_type == "potion" then
 		local deus_potions = Pickups and Pickups.deus_potions
 		for _, pickup in pairs(deus_potions or {}) do
