@@ -1302,7 +1302,7 @@ function settings_menu.draw(self)
     
     
     Imgui.separator()
-    mod.draw_export_button(self.mesh_name)
+    --mod.draw_export_button(self.mesh_name)
     
 
 
