@@ -228,6 +228,30 @@ ThirdPersonEquipmentExtension.wield = function(self, slot_name)
 	end
 end
 
+local shield_types = {
+	dr_1h_axe_shield = true,
+	dr_1h_hammer_shield = true,
+	es_1h_mace_shield = true,
+	es_1h_sword_shield = true,
+	es_1h_sword_shield_breton = true,
+	es_deus_01 = true,
+	we_1h_spears_shield = true,
+	wh_flail_shield = true,
+	wh_hammer_shield = true,
+}
+
+local shield_clearance = -0.1
+
+local function set_shield_clearance(self, extended)
+	if extended == (self.shield_base_x ~= nil) then return end
+
+	local unit = self.shield_unit
+	local pos = Unit.local_position(unit, 0)
+	local base_x = self.shield_base_x or pos.x
+	self.shield_base_x = extended and base_x or nil
+	Unit.set_local_position(unit, 0, Vector3(extended and base_x + shield_clearance or base_x, pos.y, pos.z))
+end
+
 ThirdPersonEquipmentExtension.set_weapon_visibility = function(self, unit, item_type, slot, visible_item_types, force_visible)
 	local visible = force_visible or (slot ~= self.active_slot and self.show)
 	if slot == "slot_career_skill_weapon" and mod:get("setting_show_crankgun") == false then
@@ -240,6 +264,7 @@ ThirdPersonEquipmentExtension.set_weapon_visibility = function(self, unit, item_
 		visible_item_types[item_type] = true
 	end
 	Unit.set_unit_visibility(unit, visible)
+	return visible
 end
 
 ThirdPersonEquipmentExtension.set_equipment_visibility = function(self)
@@ -253,18 +278,28 @@ ThirdPersonEquipmentExtension.set_equipment_visibility = function(self)
 		return
 	end
 
+	local shield_visible, ranged_visible = false, false
 	local visible_item_types = {}
 	local force_visible = self:is_special_state() or self.is_emoting
 
 	for unit, slot in pairs(self.weapons) do
 		if mod.item_visible(unit_item(unit), Unit.get_data(unit, "third_person_equipment_hand")) then
 			local item_type = Unit.get_data(unit, "third_person_equipment_type")
-			self:set_weapon_visibility(unit, item_type, slot, visible_item_types, force_visible)
+			if self:set_weapon_visibility(unit, item_type, slot, visible_item_types, force_visible) then
+				if unit == self.shield_unit then
+					shield_visible = true
+				elseif slot == "slot_ranged" then
+					ranged_visible = true
+				end
+			end
 		else
 			Unit.set_unit_visibility(unit, false)
 		end
 	end
 
+	if self.shield_unit then
+		set_shield_clearance(self, shield_visible and ranged_visible)
+	end
 	self:set_trinket_visibility(self.attached_trophies["trinket"])
 end
 
@@ -464,8 +499,12 @@ ThirdPersonEquipmentExtension.update_unit_placement = function(self, unit, chang
 	local attachment_angle = placement_data.angle
 
 	if attachment_offset and attachment_angle then
-		local pos = Vector3(attachment_offset[1], attachment_offset[2], attachment_offset[3])
-		Unit.set_local_position(unit, 0, pos)
+		local x = attachment_offset[1]
+		if unit == self.shield_unit and self.shield_base_x then
+			self.shield_base_x = x
+			x = x + shield_clearance
+		end
+		Unit.set_local_position(unit, 0, Vector3(x, attachment_offset[2], attachment_offset[3]))
 
 		local rot = radians_to_quaternion(attachment_angle[1], attachment_angle[2], attachment_angle[3])
 		Unit.set_local_rotation(unit, 0, rot)
@@ -609,6 +648,9 @@ ThirdPersonEquipmentExtension.add_item_to_slot = function(self, slot_name, item_
 
 		self:apply_skin_material_settings(left_unit, material_settings)
 		self.weapons[left_unit] = slot_name
+		if slot_name == "slot_melee" and shield_types[item_type] then
+			self.shield_unit = left_unit
+		end
 	end
 
 	if right_hand_unit_name then
@@ -756,6 +798,7 @@ ThirdPersonEquipmentExtension.remove_all = function(self)
 end
 
 ThirdPersonEquipmentExtension.remove_weapons = function(self)
+	self.shield_unit, self.shield_base_x = nil, nil
 	local equiped_weapons = self.weapons
 	for unit, slot_name in pairs(equiped_weapons) do
 		equiped_weapons[unit] =  nil
@@ -766,6 +809,11 @@ ThirdPersonEquipmentExtension.remove_weapons = function(self)
 end
 
 ThirdPersonEquipmentExtension.clear_slot = function(self, slot)
+	if slot == "slot_melee" then
+		self.shield_unit, self.shield_base_x = nil, nil
+	elseif slot == "slot_ranged" and self.shield_unit then
+		set_shield_clearance(self, false)
+	end
 	local equiped_weapons = self.weapons
 	for unit, slot_name in pairs(equiped_weapons) do
 		if slot == slot_name then
