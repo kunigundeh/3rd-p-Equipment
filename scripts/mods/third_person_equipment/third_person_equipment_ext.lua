@@ -676,7 +676,11 @@ ThirdPersonEquipmentExtension.spawn = function(self, slot_name, unit_name, attac
 	local item_unit = Managers.state.unit_spawner:spawn_local_unit(unit_name)
 	self.weapons[item_unit] = slot_name
 	local mesh_name = self:get_player_mesh()
-	Unit.set_data(item_unit, "third_person_equipment_type", item_type..hand)
+	local visibility_type = item_type..hand
+	if hand == "left" and shield_types[item_type] ~= nil then
+		visibility_type = "shield"
+	end
+	Unit.set_data(item_unit, "third_person_equipment_type", visibility_type)
 	Unit.set_data(item_unit, "third_person_equipment_mesh_name", mesh_name)
 	Unit.set_data(item_unit, "third_person_equipment_item_name", item_name or "")
 	Unit.set_data(item_unit, "third_person_equipment_hand", hand)
