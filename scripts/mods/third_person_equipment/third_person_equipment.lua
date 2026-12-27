@@ -40,8 +40,6 @@ function mod:set_career_visibility(name, enabled)
     self:refresh_preview_visibility(name)
 end
 
-mod.spawned_units = mod:persistent_table("spawned_units", {})
-
 --tables used as queues for the mod to use to bypass funky exectuion order of 
 --various inventory extensions on clients/host/bots
 
@@ -122,28 +120,8 @@ end
 	Delete all spawned units
 --]]
 mod.delete_all_units = function(self)
-	-- Let the extenstion delete units
 	for _, extension in pairs(self.extensions) do
 		extension:remove_all()
-	end
-	-- If units left over delete them here
-	if #mod.spawned_units > 0 then
-		--local world = Managers.world:world("level_world")
-		local unit_spawner = Managers.state.unit_spawner
-		for _, unit in pairs(self.spawned_units) do
-			if POSITION_LOOKUP[unit] then          -- dalo fix
-				POSITION_LOOKUP[unit] = nil        -- dalo fix    	
-			 end
-			if Unit.alive(unit) then
-				if POSITION_LOOKUP[unit] then
-					POSITION_LOOKUP[unit] = nil
-				end
-				World.destroy_unit(world, unit)
-				--local unit_spawner:world_delete_units(item_unit[sub_unit])
-			
-			end
-		end
-		mod.spawned_units = {}
 	end
 end
 --[[
@@ -188,19 +166,6 @@ end
 -- end
 -- mod:hook_safe(SimpleInventoryExtension, "init", init_inventory_extension)
 -- mod:hook_safe(SimpleHuskInventoryExtension, "init", init_inventory_extension)
---[[
-	Hide third person weapons when climbing ladder
-	Not for local player
---]]
-mod:hook_safe(GenericStatusExtension, "set_is_on_ladder", function(self, is_on_ladder)
-	if mod.extensions[self.unit] and not mod.extensions[self.unit]:is_local_player() then
-		if is_on_ladder then
-			mod.extensions[self.unit].inventory_extension:show_third_person_inventory(false)
-		else
-			mod.extensions[self.unit].inventory_extension:show_third_person_inventory(true)
-		end
-	end
-end)
 
 -- ##### ███████╗██╗   ██╗███████╗███╗   ██╗████████╗███████╗ #########################################################
 -- ##### ██╔════╝██║   ██║██╔════╝████╗  ██║╚══██╔══╝██╔════╝ #########################################################

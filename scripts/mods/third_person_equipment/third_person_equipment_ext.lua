@@ -105,6 +105,20 @@ end
 
 ThirdPersonEquipmentExtension = class(ThirdPersonEquipmentExtension)
 
+local special_states = {
+	catapulted = true, dead = true, grabbed_by_chaos_spawn = true, grabbed_by_corruptor = true,
+	grabbed_by_pack_master = true, grabbed_by_tentacle = true, in_hanging_cage = true,
+	in_vortex = true, interacting = true, knocked_down = true, leave_ledge_hanging_falling = true,
+	leave_ledge_hanging_pull_up = true, ledge_hanging = true, overcharge_exploding = true,
+	overpowered = true, pounced_down = true, waiting_for_assisted_respawn = true,
+}
+
+local function remote_special_state(status)
+	return status:is_disabled() or status:get_is_on_ladder() or status:is_catapulted()
+		or status:is_overcharge_exploding() or status:is_dropping_from_hook()
+		or status.pack_master_status == "pack_master_unhooked" or status.in_hanging_cage or false
+end
+
 ThirdPersonEquipmentExtension.init = function(self, inventory_extension, data)
 	self.show_pickups = mod:get("setting_show_pickups")
 	self.inventory_extension = inventory_extension
@@ -114,16 +128,7 @@ ThirdPersonEquipmentExtension.init = function(self, inventory_extension, data)
 	self.equipment = {}
 	self.show = false
 	self.delayed_visibility_check = false
-	self.special_states = {
-		"catapulted", "dead", "grabbed_by_chaos_spawn", "grabbed_by_corruptor",
-		"grabbed_by_pack_master", "grabbed_by_tentacle", "in_hanging_cage", "in_vortex", "interacting",
-		"knocked_down", "leave_ledge_hanging_falling", "leave_ledge_hanging_pull_up", "ledge_hanging",
-		"overcharge_exploding", "overpowered", "pounced_down", "waiting_for_assisted_respawn", --"emote"
-	}
 	self.is_emoting = false
-	self.special_states_remote_only = {
-		"climbing_ladder",
-	}
 	self.initialized = true
     -- Add to list
     mod.extensions[self.unit] = self
@@ -143,6 +148,21 @@ ThirdPersonEquipmentExtension.init = function(self, inventory_extension, data)
 	}
 
 	self.add_all_queue = false
+
+	local status = ScriptUnit.has_extension(self.unit, "status_system")
+	if status and status.is_husk then
+		self.show = inventory_extension:is_showing_third_person_inventory()
+		self.remote_special_state = remote_special_state(status)
+		local interactor = ScriptUnit.has_extension(self.unit, "interactor_system")
+		self.remote_interacting = interactor and interactor:is_interacting() or false
+	end
+end
+
+ThirdPersonEquipmentExtension.refresh_remote_special_state = function(self, status)
+	local active = remote_special_state(status)
+	if self.remote_special_state == active then return end
+	self.remote_special_state = active
+	self.delayed_visibility_check = true
 end
 
 ThirdPersonEquipmentExtension.destroy = function(self)
@@ -155,19 +175,14 @@ end
 ThirdPersonEquipmentExtension.update = function(self)
 	if self.add_all_queue then
 		self.add_all_queue = false
+		self.delayed_visibility_check = false
 		self:add_all()
 	elseif self.update_trinket then
 		self:add_trinket()
 	end
 	if self.delayed_visibility_check then
-		self:set_equipment_visibility()
 		self.delayed_visibility_check = false
-	end
-	if self.special_state then
-		self.special_state = self:is_special_state()
-		if not self.special_state then
-			self:set_equipment_visibility()
-		end
+		self:set_equipment_visibility()
 	end
 end
 
@@ -193,24 +208,15 @@ end
     Check for special state where equipment should be visible but base game tries to make it not so.
 --]]
 ThirdPersonEquipmentExtension.is_special_state = function(self)
-	local is_special_state = false
-	local current_state = self:get_animation_state()
-	for _, special_state in pairs(self.special_states) do
-		is_special_state = is_special_state or current_state == special_state or self.is_emoting
+	if self.is_emoting then return true end
+	if self.remote_special_state ~= nil then
+		if not self.remote_special_state and not self.remote_interacting then return false end
+		return not self.show or self.inventory_extension:get_wielded_slot_name() == "slot_packmaster_claw"
 	end
-	if not is_special_state and not self:is_local_player() then
-		for _, special_state in pairs(self.special_states_remote_only) do
-			is_special_state = is_special_state or current_state == special_state or self.is_emoting
-		end
-	end
-	--mod:echo('checked for special state')
-	return is_special_state
-
+	local state = self:get_animation_state()
+	return special_states[state] or (state == "climbing_ladder" and self.inventory_extension.is_bot) or false
 end
 
---[[
-    Check for special state where equipment should be visible but base game tries to make it not so.
---]]
 ThirdPersonEquipmentExtension.get_animation_state = function(self)
 	local state_system = ScriptUnit.extension(self.unit, "character_state_machine_system")
 	local current_state = nil
@@ -284,13 +290,13 @@ ThirdPersonEquipmentExtension.set_equipment_visibility = function(self)
 				Unit.set_unit_visibility(unit, false)
 			end
 		end
-		self:set_trinket_visibility(self.attached_trophies["trinket"])
+		self:set_trinket_visibility(self.attached_trophies["trinket"], false)
 		return
 	end
 
 	local shield_visible, ranged_visible = false, false
 	local visible_item_types = {}
-	local force_visible = self:is_special_state() or self.is_emoting
+	local force_visible = self:is_special_state()
 
 	for unit, slot in pairs(self.weapons) do
 		local item = unit_item(unit)
@@ -311,7 +317,7 @@ ThirdPersonEquipmentExtension.set_equipment_visibility = function(self)
 	if self.shield_unit then
 		set_shield_clearance(self, shield_visible and ranged_visible)
 	end
-	self:set_trinket_visibility(self.attached_trophies["trinket"])
+	self:set_trinket_visibility(self.attached_trophies["trinket"], self.show or force_visible)
 end
 
 ThirdPersonEquipmentExtension.get_weapon_skin_material_settings = function(self, slot_data)
@@ -649,12 +655,8 @@ ThirdPersonEquipmentExtension.add_item_to_slot = function(self, slot_name, item_
 		end
 
 		local left_attach_tisch = left_link.third_person.unwielded
-		local left_unit = self:spawn(left_hand_unit_name .. "_3p", left_attach_tisch, "left", item_type, item_name, skin_name)
-
-		
-
+		local left_unit = self:spawn(slot_name, left_hand_unit_name .. "_3p", left_attach_tisch, "left", item_type, item_name, skin_name)
 		self:apply_skin_material_settings(left_unit, material_settings)
-		self.weapons[left_unit] = slot_name
 		if slot_name == "slot_melee" and shield_types[item_type] then
 			self.shield_unit, self.shield_clearance_available = left_unit, false
 		end
@@ -662,30 +664,23 @@ ThirdPersonEquipmentExtension.add_item_to_slot = function(self, slot_name, item_
 
 	if right_hand_unit_name then
 		local right_attach_tisch = weapon_template.right_hand_attachment_node_linking.third_person.unwielded
-		right_unit =self:spawn(right_hand_unit_name .. "_3p", right_attach_tisch, "right", item_type, item_name, skin_name)
-
-		
-
+		local right_unit = self:spawn(slot_name, right_hand_unit_name .. "_3p", right_attach_tisch, "right", item_type, item_name, skin_name)
 		self:apply_skin_material_settings(right_unit, material_settings)
-		self.weapons[right_unit] = slot_name
 	end
 
     -- Update visibility
     self:set_equipment_visibility()
 end
 
-ThirdPersonEquipmentExtension.spawn = function(self, unit_name, attachment_node_tisch, hand, item_type, item_name, skin_name)
-
-    local item_unit = Managers.state.unit_spawner:spawn_local_unit(unit_name)
+ThirdPersonEquipmentExtension.spawn = function(self, slot_name, unit_name, attachment_node_tisch, hand, item_type, item_name, skin_name)
+	local item_unit = Managers.state.unit_spawner:spawn_local_unit(unit_name)
+	self.weapons[item_unit] = slot_name
 	local mesh_name = self:get_player_mesh()
 	Unit.set_data(item_unit, "third_person_equipment_type", item_type..hand)
 	Unit.set_data(item_unit, "third_person_equipment_mesh_name", mesh_name)
 	Unit.set_data(item_unit, "third_person_equipment_item_name", item_name or "")
 	Unit.set_data(item_unit, "third_person_equipment_hand", hand)
 	Unit.set_data(item_unit, "third_person_equipment_placement_key", get_placement_key(item_type, item_name))
-
-	-- Add to spawned units
-    mod.spawned_units[item_unit] = item_unit
 
 	self:add_skin_name_to_unit(item_unit, skin_name, hand)
 	-- Link unit
@@ -731,7 +726,7 @@ ThirdPersonEquipmentExtension.add_all = function(self)
 
 	self:add_trinket()
 
-	if not self:is_local_player() then
+	if self.remote_special_state == nil and not self:is_local_player() then
 		self.show = true
 	end
 
@@ -777,15 +772,13 @@ ThirdPersonEquipmentExtension.add_trinket = function(self)
 		self.attached_trophies.trinket = unit
 	end
 
-	self:set_trinket_visibility(unit)
+	self:set_trinket_visibility(unit, mod:is_career_enabled(self:career_name()) and (self.show or self:is_special_state()))
 	apply_trinket_placement(self, unit, mod.trinkets[self:get_player_mesh()])
 end
 
-ThirdPersonEquipmentExtension.set_trinket_visibility = function(self, trinket_unit)
+ThirdPersonEquipmentExtension.set_trinket_visibility = function(self, trinket_unit, visible)
 	if Unit.alive(trinket_unit) then
-		local visible = mod:is_career_enabled(self:career_name()) and (self:is_special_state() or self.show)
-			and mod.item_visible(mod.trinkets[self:get_player_mesh()])
-		Unit.set_unit_visibility(trinket_unit, visible)
+		Unit.set_unit_visibility(trinket_unit, visible and mod.item_visible(mod.trinkets[self:get_player_mesh()]))
 	end
 end
 

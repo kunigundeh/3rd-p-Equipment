@@ -1423,11 +1423,6 @@ function settings_menu.print_trinkets()
     require 'pl.pretty'.dump(mod.trinkets)
 end
 
-function settings_menu.print_spawned_units()
-    require 'pl.pretty'.dump(mod.spawned_units)
-end
-
-
 return settings_menu
 
 

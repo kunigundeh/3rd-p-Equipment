@@ -11,6 +11,36 @@ end
 mod:hook(SimpleInventoryExtension, "destroy", destroy)
 mod:hook(SimpleHuskInventoryExtension, "destroy", destroy)
 
+local function remote_status_changed(status)
+	if not status.is_husk then return end
+	local extension = mod.extensions[status.unit]
+	if extension then
+		extension:refresh_remote_special_state(status)
+	end
+end
+
+for _, method in ipairs({
+	"set_pounced_down", "set_knocked_down", "set_dead", "set_ready_for_assisted_respawn",
+	"set_grabbed_by_tentacle", "set_grabbed_by_chaos_spawn", "set_grabbed_by_corruptor",
+	"set_pack_master", "set_in_vortex", "set_overpowered", "set_is_ledge_hanging",
+	"set_is_on_ladder", "set_catapulted", "set_overcharge_exploding", "set_in_hanging_cage",
+}) do
+	mod:hook_safe(GenericStatusExtension, method, remote_status_changed)
+end
+
+local function remote_interaction_changed(interactor)
+	local extension = mod.extensions[interactor.unit]
+	if not extension then return end
+	local active = interactor:is_interacting()
+	if extension.remote_interacting == active then return end
+	extension.remote_interacting = active
+	extension.delayed_visibility_check = true
+end
+
+mod:hook_safe(GenericHuskInteractorExtension, "interaction_approved", remote_interaction_changed)
+mod:hook_safe(GenericHuskInteractorExtension, "set_interaction_context", remote_interaction_changed)
+mod:hook_safe(GenericHuskInteractorExtension, "_stop_interaction", remote_interaction_changed)
+
 local wield = function(self, slot_name)
     if self.tpe_extension then
 		local is_engineer_minigun = slot_name == "slot_career_skill_weapon"
@@ -18,7 +48,9 @@ local wield = function(self, slot_name)
 		local is_tracked_slot = table.contains(self.tpe_extension.slots, slot_name)
 			or is_engineer_minigun
 
-		if is_tracked_slot then
+		if slot_name == "slot_packmaster_claw" and self.tpe_extension.remote_special_state ~= nil then
+			self.tpe_extension.delayed_visibility_check = true
+		elseif is_tracked_slot then
 			self.tpe_extension:wield(slot_name)
 		end
 	else
