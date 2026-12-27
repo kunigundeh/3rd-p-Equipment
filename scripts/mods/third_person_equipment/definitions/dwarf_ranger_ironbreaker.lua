@@ -3,20 +3,20 @@
 
 local tisch = {["units/beings/player/dwarf_ranger_ironbreaker/third_person_base/chr_third_person_mesh"] = {
   dr_drakegun = {
-    right = {
-      offset = {
-        0.093999996781349,
-        -0.030999999493361,
-        -0.13899999856949
-      },
-      angle = {
-        0,
-        3.1419999599457,
-        -1.5870000123978
-      },
-      scale = 0.64
-    }
-  },
+            right = {
+                angle = {
+                    0,
+                    3.1419999599457,
+                    -1.5870000123978
+                },
+                offset = {
+                    0.041000001132488,
+                    -0.018999999389052,
+                    -0.14300000667572
+                },
+                scale = 0.75
+            }
+        },
   healthkit_first_aid_kit_01 = {
     left = {
       angle = {
@@ -326,19 +326,19 @@ local tisch = {["units/beings/player/dwarf_ranger_ironbreaker/third_person_base/
       scale = 0.8
     },
     left = {
-      angle = {
-        0.1630000025034,
-        1.7139999866486,
-        1.5709999799728
-      },
-      offset = {
-        -0.097000002861023,
-        0.052000001072884,
-        0.30799999833107
-      },
-      scale = 1
-    }
-  },
+                offset = {
+                    -0.34200000762939,
+                    -0.16099999845028,
+                    0.12700000405312
+                },
+                angle = {
+                    0,
+                    1.664999961853,
+                    0.15299999713898
+                },
+                scale = 1
+            }
+        },
   dr_deus_01 = {
     left = {
       scale = 0.62,
@@ -375,19 +375,19 @@ local tisch = {["units/beings/player/dwarf_ranger_ironbreaker/third_person_base/
       scale = 1
     },
     left = {
-      angle = {
-        0.1630000025034,
-        1.7139999866486,
-        1.5709999799728
-      },
-      offset = {
-        -0.097000002861023,
-        -0.14900000393391,
-        0.30799999833107
-      },
-      scale = 1
-    }
-  },
+                offset = {
+                    -0.34200000762939,
+                    -0.16099999845028,
+                    0.12700000405312
+                },
+                angle = {
+                    0,
+                    1.664999961853,
+                    0.15299999713898
+                },
+                scale = 1
+            }
+        },
   dr_1h_axes = {
     right = {
       angle = {
