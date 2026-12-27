@@ -1,0 +1,187 @@
+local tisch = {
+    ["units/beings/player/empire_soldier_mercenary_skin_02/third_person_base/chr_third_person_mesh"] = {
+        es_blunderbuss = {
+            right = {
+                offset = {
+                    0,
+                    0,
+                    0
+                },
+                angle = {
+                    0,
+                    0,
+                    0
+                },
+                scale = 1
+            }
+        },
+        es_1h_mace_shield = {
+            right = {
+                offset = {
+                    0,
+                    0,
+                    0
+                },
+                angle = {
+                    0,
+                    0,
+                    0
+                },
+                scale = 1
+            },
+            left = {
+                disabled_shield_offset = {
+                    -0.001,
+                    0,
+                    0
+                },
+                offset = {
+                    -0.052000001072884,
+                    -0.003000000026077,
+                    0
+                },
+                angle = {
+                    0,
+                    0,
+                    0.68099999427795
+                },
+                scale = 1
+            }
+        },
+        es_dual_wield_hammer_sword = {
+            right = {
+                offset = {
+                    0,
+                    0,
+                    0
+                },
+                angle = {
+                    0,
+                    0,
+                    0
+                },
+                scale = 1
+            },
+            left = {
+                offset = {
+                    0,
+                    0,
+                    0
+                },
+                angle = {
+                    0,
+                    0,
+                    0
+                },
+                scale = 1
+            }
+        },
+        trinket = {
+            angle = {
+                0,
+                0,
+                0
+            },
+            offset = {
+                0,
+                0,
+                0
+            },
+            attachement_nodes = {
+                {
+                    source = "a_hanging_trophy_1",
+                    target = 0
+                }
+            }
+        },
+        es_1h_sword_shield = {
+            right = {
+                offset = {
+                    0,
+                    0,
+                    0
+                },
+                angle = {
+                    0,
+                    0,
+                    0
+                },
+                scale = 1
+            },
+            left = {
+                angle = {
+                    0,
+                    0,
+                    0.37299999594688
+                },
+                scale = 1,
+                shield_offset = {
+                    -0.079,
+                    0,
+                    0
+                },
+                offset = {
+                    -0.030999999493361,
+                    -0.030999999493361,
+                    -0.0099999997764826
+                }
+            }
+        },
+        es_repeating_handgun = {
+            right = {
+                scale = 1,
+                offset = {
+                    0,
+                    0,
+                    0
+                },
+                angle = {
+                    0,
+                    0,
+                    0
+                }
+            }
+        },
+        es_deus_01 = {
+            right = {
+                scale = 0.9,
+                offset = {
+                    0,
+                    0,
+                    0
+                },
+                angle = {
+                    0,
+                    0,
+                    0
+                },
+                attachement_nodes = {
+                    {
+                        source = "a_unwielded_polearm",
+                        target = 0
+                    }
+                }
+            },
+            left = {
+                scale = 1,
+                angle = {
+                    0,
+                    -0.19799999892712,
+                    0
+                },
+                shield_offset = {
+                    -0.054,
+                    0,
+                    0
+                },
+                offset = {
+                    -0.024000000208616,
+                    0,
+                    0
+                }
+            }
+        }
+    }
+}
+
+return tisch

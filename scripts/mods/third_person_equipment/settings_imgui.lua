@@ -176,11 +176,29 @@ function settings_menu.toggle(self)
     end
 end
 
+local shield_clearance_meshes = {
+    ["units/beings/player/empire_soldier/third_person_base/chr_third_person_mesh"] = true,
+    ["units/beings/player/empire_soldier_huntsman/third_person_base/chr_third_person_mesh"] = true,
+    ["units/beings/player/empire_soldier_huntsman_skin_01/third_person_base/chr_third_person_mesh"] = true,
+    ["units/beings/player/empire_soldier_knight/third_person_base/chr_third_person_mesh"] = true,
+    ["units/beings/player/empire_soldier_knight_skin_01/third_person_base/chr_third_person_mesh"] = true,
+    ["units/beings/player/empire_soldier_knight_skin_02/third_person_base/chr_third_person_mesh"] = true,
+    ["units/beings/player/empire_soldier_longshark/third_person_base/chr_third_person_mesh"] = true,
+    ["units/beings/player/empire_soldier_mercenary/third_person_base/chr_third_person_mesh"] = true,
+    ["units/beings/player/empire_soldier_mercenary_skin_01/third_person_base/chr_third_person_mesh"] = true,
+    ["units/beings/player/empire_soldier_mercenary_skin_02/third_person_base/chr_third_person_mesh"] = true,
+    ["units/beings/player/empire_soldier_mercenary_skin_03/third_person_base/chr_third_person_mesh"] = true,
+    ["units/beings/player/dwarf_ranger_upgraded_skin_02/third_person_base/chr_third_person_mesh"] = true,
+    ["units/beings/player/dwarf_ranger_ironbreaker_skin_01/third_person_base/chr_third_person_mesh"] = true,
+    
+}
+
 -- collect all equipment info & append table if necessary
 
 function settings_menu.get_equip_info(self)
 
     self.career_name, self.item_melee_type, self.item_ranged_type, self.item_melee_r, self.item_melee_l, self.item_ranged_r, self.item_ranged_l, self.item_trinket, self.mesh_name, self.skin_name, self.item_career_skill_type, self.player_unit = get_cur_equip()
+    self.show_shield_controls = shield_clearance_meshes[self.mesh_name] == true
     local trinket = mod.trinkets[self.mesh_name]
     if not trinket then
         trinket = {}
@@ -450,6 +468,14 @@ local function draw_trinket_node(self, placement)
     Imgui.tree_pop()
 end
 
+local function refresh_equipment_visibility(self)
+    for unit, extension in pairs(mod.extensions) do
+        if Unit.alive(unit) and extension:get_player_mesh() == self.mesh_name then
+            extension:set_equipment_visibility()
+        end
+    end
+end
+
 local function draw_item_visibility(self, label, item, hand)
     local visible = mod.item_visible(item, hand)
     local checked = Imgui.checkbox(label, visible)
@@ -457,12 +483,71 @@ local function draw_item_visibility(self, label, item, hand)
 
     local placement = hand and item[hand] or item
     placement.visible = checked
-    for unit, extension in pairs(mod.extensions) do
-        if Unit.alive(unit) and extension:get_player_mesh() == self.mesh_name then
-            extension:set_equipment_visibility()
+    refresh_equipment_visibility(self)
+    mod:refresh_preview_visibility(nil, self.mesh_name)
+end
+
+local function draw_back_mounted(self, item)
+    if not item then return end
+    local mounted = item.back_mounted ~= false
+    local checked = Imgui.checkbox("Triggers shield clearance (use when carried on back)", mounted)
+    if checked ~= mounted then
+        item.back_mounted = checked
+        refresh_equipment_visibility(self)
+    end
+end
+
+local directions = { "+X", "-X", "+Y", "-Y", "+Z", "-Z" }
+
+local function draw_shield_clearance(self, placement)
+    local extension = mod.extensions[self.player_unit]
+    local offset = placement.shield_offset or placement.disabled_shield_offset
+    local axis, distance = 1, -0.06
+    if offset then
+        axis = offset[1] ~= 0 and 1 or offset[2] ~= 0 and 2 or 3
+        distance = offset[axis]
+    end
+    local direction = axis * 2 - (distance < 0 and 0 or 1)
+    local mm = math.floor(math.abs(distance) * 1000 + 0.5)
+    local available = extension and extension.shield_clearance_available
+
+    if not available then
+        text_disabled(placement.shield_offset and "[x] Enable shield clearance" or "[ ] Enable shield clearance",
+            "Show both the shield and a back-mounted ranged weapon to edit clearance.")
+    end
+    local enabled = placement.shield_offset ~= nil
+    if available then
+        enabled = Imgui.checkbox("Enable shield clearance", enabled)
+    end
+
+    if not available or not enabled then
+        text_disabled("Direction  " .. directions[direction])
+        text_disabled("Distance  " .. mm .. " mm")
+        if not available or not placement.shield_offset then return end
+        placement.disabled_shield_offset, placement.shield_offset = offset, nil
+    else
+        local selected = direction
+        if Imgui.begin_combo("Clearance direction", directions[direction]) then
+            for i, label in ipairs(directions) do
+                if Imgui.selectable(label, i == direction) then selected = i end
+            end
+            Imgui.end_combo()
+        end
+        local magnitude = Imgui.slider_int("Clearance distance (mm)", mm, 0, 300)
+        if offset and selected == direction and magnitude == mm then
+            if placement.shield_offset then return end
+            placement.shield_offset, placement.disabled_shield_offset = offset, nil
+        elseif magnitude == 0 then
+            placement.disabled_shield_offset, placement.shield_offset = offset, nil
+        else
+            offset = offset or {}
+            offset[1], offset[2], offset[3] = 0, 0, 0
+            offset[math.ceil(selected / 2)] = (selected % 2 == 0 and -magnitude or magnitude) / 1000
+            placement.shield_offset, placement.disabled_shield_offset = offset, nil
         end
     end
-    mod:refresh_preview_visibility(nil, self.mesh_name)
+
+    extension:update_unit_placement(extension.shield_unit)
 end
 
 function settings_menu.draw(self)
@@ -589,7 +674,11 @@ function settings_menu.draw(self)
 
         --left
         if self.item_melee_l ~= nil then
-            draw_item_visibility(self, "Visible (left)##melee", mod.equipment[self.mesh_name][self.item_melee_type], "left")
+            local melee = mod.equipment[self.mesh_name][self.item_melee_type]
+            draw_item_visibility(self, "Visible (left)##melee", melee, "left")
+            if self.show_shield_controls and mod.shield_types[self.item_melee_type] then
+                draw_shield_clearance(self, melee.left)
+            end
            
             Imgui.text("Left:") 
 
@@ -675,6 +764,9 @@ function settings_menu.draw(self)
 
     -- Weapon 2 --done
     if Imgui.tree_node("Weapon 2: " .. self.item_ranged_type, false) then 
+        if self.show_shield_controls then
+            draw_back_mounted(self, mod.equipment[self.mesh_name][self.item_ranged_type])
+        end
         if self.item_ranged_r ~= nil then
             draw_item_visibility(self, "Visible (right)##ranged", mod.equipment[self.mesh_name][self.item_ranged_type], "right")
             -- right pos
