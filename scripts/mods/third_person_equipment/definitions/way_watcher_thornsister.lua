@@ -1,5 +1,74 @@
 local tisch = {
     ["units/beings/player/way_watcher_thornsister/third_person_base/chr_third_person_mesh"] = {
+        we_2h_spear = {
+            right = {
+                angle = {
+                    0,
+                    0,
+                    0
+                },
+                scale = 0.7,
+                offset = {
+                    0,
+                    0,
+                    0
+                }
+            }
+        },
+        healthkit_first_aid_kit_01 = {
+            left = {
+                scale = 0.53,
+                angle = {
+                    1.597000002861,
+                    2.5239999294281,
+                    0.42500001192093
+                },
+                offset = {
+                    0.18899999558926,
+                    -0.090000003576279,
+                    0.050999999046326
+                },
+                attachement_nodes = {
+                    {
+                        source = "j_hips",
+                        target = 0
+                    }
+                }
+            }
+        },
+        potion_cooldown_reduction_01 = {
+            offset = {
+                0,
+                0,
+                0
+            },
+            angle = {
+                0,
+                0,
+                0
+            }
+        },
+        wpn_side_objective_tome_01 = {
+            left = {
+                scale = 0.52,
+                angle = {
+                    1.527999997139,
+                    2.8329999446869,
+                    0.49200001358986
+                },
+                offset = {
+                    0.18299999833107,
+                    -0.096000000834465,
+                    0.072999998927116
+                },
+                attachement_nodes = {
+                    {
+                        source = "j_hips",
+                        target = 0
+                    }
+                }
+            }
+        },
         trinket = {
             offset = {
                 0.1,
@@ -18,23 +87,9 @@ local tisch = {
                 }
             }
         },
-        ww_2h_sword = {
-            right = {
-                offset = {
-                    0,
-                    0,
-                    0
-                },
-                angle = {
-                    0,
-                    0,
-                    0
-                },
-                scale = 1
-            }
-        },
         we_javelin = {
             right = {
+                scale = 1,
                 offset = {
                     0,
                     0,
@@ -44,10 +99,10 @@ local tisch = {
                     0,
                     0,
                     0
-                },
-                scale = 1
+                }
             },
             left = {
+                scale = 0.8,
                 offset = {
                     0,
                     0,
@@ -57,8 +112,110 @@ local tisch = {
                     0,
                     0,
                     0
+                }
+            }
+        },
+        potion_healing_draught_01 = {
+            left = {
+                visible = true,
+                angle = {
+                    1.527999997139,
+                    0.11999999731779,
+                    -0.35699999332428
                 },
-                scale = 0.8
+                offset = {
+                    0.23199999332428,
+                    -0.096000000834465,
+                    0.041000001132488
+                }
+            }
+        },
+        potion_damage_boost_01 = {
+            offset = {
+                0.046000000089407,
+                -0.14499999582767,
+                -0.078000001609325
+            },
+            angle = {
+                -0.32600000500679,
+                0.36100000143051,
+                2.904000043869
+            },
+            attachement_nodes = {
+                {
+                    source = "a_unwielded_1h_left",
+                    target = 0
+                }
+            }
+        },
+        grenade_fire_01 = {
+            right = {
+                offset = {
+                    0.17200000584126,
+                    0.12800000607967,
+                    0.068000003695488
+                },
+                angle = {
+                    1.664999961853,
+                    0.36100000143051,
+                    0.22100000083447
+                },
+                scale = 0.72,
+                attachement_nodes = {
+                    {
+                        source = "j_hips",
+                        target = 0
+                    }
+                }
+            }
+        },
+        ww_dual_swords = {
+            right = {
+                angle = {
+                    0.22300000488758,
+                    -0.25799998641014,
+                    0.32300001382828
+                },
+                scale = 1,
+                offset = {
+                    -0.046000000089407,
+                    -0.029999999329448,
+                    -0.12200000137091
+                }
+            },
+            left = {
+                angle = {
+                    -0.36100000143051,
+                    -0.22300000488758,
+                    0
+                },
+                scale = 1,
+                offset = {
+                    0.10100000351667,
+                    -0.079000003635883,
+                    -0.27300000190735
+                }
+            }
+        },
+        grenade_frag_01 = {
+            right = {
+                scale = 0.67,
+                angle = {
+                    1.4939999580383,
+                    0.052000001072884,
+                    0.017000000923872
+                },
+                offset = {
+                    0.13400000333786,
+                    0.13899999856949,
+                    0.068000003695488
+                },
+                attachement_nodes = {
+                    {
+                        source = "j_hips",
+                        target = 0
+                    }
+                }
             }
         },
         we_life_staff = {
@@ -69,9 +226,9 @@ local tisch = {
                     0
                 },
                 angle = {
-                    0,
-                    0,
-                    0
+                    3.1419999599457,
+                    0.29199999570847,
+                    -0.11900000274181
                 },
                 scale = 1,
                 attachement_nodes = {
@@ -79,6 +236,66 @@ local tisch = {
                         source = "a_unwielded_polearm",
                         target = 0
                     }
+                }
+            }
+        },
+        grenade_fire_02 = {
+            right = {
+                offset = {
+                    0,
+                    0,
+                    0
+                },
+                angle = {
+                    0,
+                    0,
+                    0
+                }
+            }
+        },
+        ww_2h_sword = {
+            right = {
+                scale = 1,
+                offset = {
+                    0,
+                    0,
+                    0
+                },
+                angle = {
+                    0,
+                    0,
+                    0
+                }
+            }
+        },
+        potion_speed_boost_01 = {
+            offset = {
+                0,
+                0,
+                0
+            },
+            angle = {
+                0,
+                0,
+                0
+            }
+        },
+        wpn_grimoire_01 = {
+            offset = {
+                0.16699999570847,
+                -0.08500000089407,
+                -0.078000001609325
+            },
+            angle = {
+                1.5620000362396,
+                -2.8329999446869,
+                0.28900000452995
+            },
+            scale = 0.56,
+            attachement_nodes = {
+                {
+                    source = "j_hips",
+                    target = 0
                 }
             }
         }

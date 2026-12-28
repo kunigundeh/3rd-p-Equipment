@@ -487,6 +487,19 @@ local function draw_item_visibility(self, label, item, hand)
     mod:refresh_preview_visibility(nil, self.mesh_name)
 end
 
+local function draw_pickup_size(self, key, hand)
+    local item = mod.equipment[self.mesh_name][key]
+    local placement = item[hand] or item
+    local extension = mod.extensions[self.player_unit]
+    local scale = placement.scale or item.scale or (extension and extension.items_with_preset_scale[key]) or 1
+    local percent = math.floor(scale * 100 + 0.5)
+    local size = Imgui.slider_int(hand == "left" and "Size % L" or "Size % R", percent, 50, 100)
+    if size ~= percent then
+        placement.scale = size / 100
+        return placement
+    end
+end
+
 local function draw_back_mounted(self, item)
     if not item then return end
     local mounted = item.back_mounted ~= false
@@ -1104,6 +1117,9 @@ function settings_menu.draw(self)
 
             
             Imgui.spacing()
+            changed_placement = draw_pickup_size(self, self.item_health, self.item_health_l) or changed_placement
+            Imgui.spacing()
+
             -- Nodes 
 
             if Imgui.tree_node("Nodes L", false) then
@@ -1180,6 +1196,9 @@ function settings_menu.draw(self)
             
 
             Imgui.spacing()
+            changed_placement = draw_pickup_size(self, self.item_health, self.item_health_r) or changed_placement
+            Imgui.spacing()
+
             -- Nodes m r 
 
             if Imgui.tree_node("Node R", false) then
@@ -1243,6 +1262,9 @@ function settings_menu.draw(self)
 
         Imgui.spacing()
 
+        changed_placement = draw_pickup_size(self, self.item_potion_placement, hand) or changed_placement
+        Imgui.spacing()
+
         if Imgui.tree_node("Node potion", false) then
             if Imgui.begin_combo("Node Potion", _player_nodes[_node_potion] or "Unknown node") then
                 for i = 1, #_player_nodes do
@@ -1285,6 +1307,9 @@ function settings_menu.draw(self)
             changed_placement = placement
         end
 
+        Imgui.spacing()
+
+        changed_placement = draw_pickup_size(self, self.item_grenade, "right") or changed_placement
         Imgui.spacing()
 
         if Imgui.tree_node("Node R", false) then

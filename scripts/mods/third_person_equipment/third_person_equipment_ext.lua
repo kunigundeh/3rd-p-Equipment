@@ -36,8 +36,12 @@ end
 mod.is_engineer_minigun_slot = is_engineer_minigun_slot
 
 local function get_placement_key(item_type, item_name)
-	if item_name == "grenade_engineer" then
+	if item_name == "grenade_engineer"  or item_name == "grenade_frag_02" then
 		return "grenade_frag_01"
+	end
+
+	if item_name == "grenade_fire_02" then
+		return "grenade_fire_01"
 	end
 
 	if item_type == "potion" then
