@@ -1,6 +1,16 @@
 local mod = get_mod("third_person_equipment")
 local selected_deus_potion = "liquid_bravado_potion"
 
+local function drag_position(label, x, y, z, min, max)
+    x, y, z = Imgui.drag_float_3(label .. " (mm)", x * 1000, y * 1000, z * 1000)
+    return math.clamp(x / 1000, min, max), math.clamp(y / 1000, min, max), math.clamp(z / 1000, min, max)
+end
+
+local function drag_rotation(label, x, y, z, min, max)
+    x, y, z = Imgui.drag_float_3(label .. " (deg)", math.deg(x), math.deg(y), math.deg(z))
+    return math.clamp(math.rad(x), min, max), math.clamp(math.rad(y), min, max), math.clamp(math.rad(z), min, max)
+end
+
 -- Load extension
 mod:dofile("scripts/mods/third_person_equipment/third_person_equipment_ext")
 
@@ -614,7 +624,7 @@ function settings_menu.draw(self)
             local melee_y_r = mod.equipment[self.mesh_name][self.item_melee_type][self.item_melee_r].offset[2]
             local melee_z_r = mod.equipment[self.mesh_name][self.item_melee_type][self.item_melee_r].offset[3]
 
-            melee_x_r, melee_y_r, melee_z_r = Imgui.slider_float_3("Position: right", melee_x_r, melee_y_r, melee_z_r, -0.5, 0.5)
+            melee_x_r, melee_y_r, melee_z_r = drag_position("Position: right", melee_x_r, melee_y_r, melee_z_r, -0.5, 0.5)
         
 
             mod.equipment[self.mesh_name][self.item_melee_type][self.item_melee_r].offset[1] = melee_x_r
@@ -634,7 +644,7 @@ function settings_menu.draw(self)
             local melee_r2_r = mod.equipment[self.mesh_name][self.item_melee_type][self.item_melee_r].angle[2]
             local melee_r3_r = mod.equipment[self.mesh_name][self.item_melee_type][self.item_melee_r].angle[3]
             
-            melee_r1_r, melee_r2_r, melee_r3_r = Imgui.slider_float_3("Rotation: right", melee_r1_r, melee_r2_r, melee_r3_r, -math.pi, math.pi)
+            melee_r1_r, melee_r2_r, melee_r3_r = drag_rotation("Rotation: right", melee_r1_r, melee_r2_r, melee_r3_r, -math.pi, math.pi)
             
             
             mod.equipment[self.mesh_name][self.item_melee_type][self.item_melee_r].angle[1] = melee_r1_r
@@ -699,7 +709,7 @@ function settings_menu.draw(self)
             local melee_y_l = mod.equipment[self.mesh_name][self.item_melee_type][self.item_melee_l].offset[2]
             local melee_z_l = mod.equipment[self.mesh_name][self.item_melee_type][self.item_melee_l].offset[3]
 
-            melee_x_l, melee_y_l, melee_z_l = Imgui.slider_float_3("Position: left", melee_x_l, melee_y_l, melee_z_l, -0.5, 0.5)
+            melee_x_l, melee_y_l, melee_z_l = drag_position("Position: left", melee_x_l, melee_y_l, melee_z_l, -0.5, 0.5)
         
             mod.equipment[self.mesh_name][self.item_melee_type][self.item_melee_l].offset[1] = melee_x_l
             mod.equipment[self.mesh_name][self.item_melee_type][self.item_melee_l].offset[2] = melee_y_l
@@ -715,7 +725,7 @@ function settings_menu.draw(self)
             local melee_r2_l = mod.equipment[self.mesh_name][self.item_melee_type][self.item_melee_l].angle[2]
             local melee_r3_l = mod.equipment[self.mesh_name][self.item_melee_type][self.item_melee_l].angle[3]
 
-            melee_r1_l, melee_r2_l, melee_r3_l = Imgui.slider_float_3("Rotation: left", melee_r1_l, melee_r2_l, melee_r3_l, -math.pi, math.pi)
+            melee_r1_l, melee_r2_l, melee_r3_l = drag_rotation("Rotation: left", melee_r1_l, melee_r2_l, melee_r3_l, -math.pi, math.pi)
         
 
             mod.equipment[self.mesh_name][self.item_melee_type][self.item_melee_l].angle[1] = melee_r1_l
@@ -788,7 +798,7 @@ function settings_menu.draw(self)
             local ranged_y_r = mod.equipment[self.mesh_name][self.item_ranged_type][self.item_ranged_r].offset[2]
             local ranged_z_r = mod.equipment[self.mesh_name][self.item_ranged_type][self.item_ranged_r].offset[3]
 
-            ranged_x_r, ranged_y_r, ranged_z_r = Imgui.slider_float_3("Position: right", ranged_x_r, ranged_y_r, ranged_z_r, -0.5, 0.5)
+            ranged_x_r, ranged_y_r, ranged_z_r = drag_position("Position: right", ranged_x_r, ranged_y_r, ranged_z_r, -0.5, 0.5)
         
 
             mod.equipment[self.mesh_name][self.item_ranged_type][self.item_ranged_r].offset[1] = ranged_x_r
@@ -807,7 +817,7 @@ function settings_menu.draw(self)
             local ranged_r2_r = mod.equipment[self.mesh_name][self.item_ranged_type][self.item_ranged_r].angle[2]
             local ranged_r3_r = mod.equipment[self.mesh_name][self.item_ranged_type][self.item_ranged_r].angle[3]
 
-            ranged_r1_r, ranged_r2_r, ranged_r3_r = Imgui.slider_float_3("Rotation: right", ranged_r1_r, ranged_r2_r, ranged_r3_r, -math.pi, math.pi)
+            ranged_r1_r, ranged_r2_r, ranged_r3_r = drag_rotation("Rotation: right", ranged_r1_r, ranged_r2_r, ranged_r3_r, -math.pi, math.pi)
        
 
             mod.equipment[self.mesh_name][self.item_ranged_type][self.item_ranged_r].angle[1] = ranged_r1_r
@@ -869,7 +879,7 @@ function settings_menu.draw(self)
             local ranged_y_l = mod.equipment[self.mesh_name][self.item_ranged_type][self.item_ranged_l].offset[2]
             local ranged_z_l = mod.equipment[self.mesh_name][self.item_ranged_type][self.item_ranged_l].offset[3]
 
-            ranged_x_l, ranged_y_l, ranged_z_l = Imgui.slider_float_3("Position: left", ranged_x_l, ranged_y_l, ranged_z_l, -0.5, 0.5)
+            ranged_x_l, ranged_y_l, ranged_z_l = drag_position("Position: left", ranged_x_l, ranged_y_l, ranged_z_l, -0.5, 0.5)
         
             mod.equipment[self.mesh_name][self.item_ranged_type][self.item_ranged_l].offset[1] = ranged_x_l
             mod.equipment[self.mesh_name][self.item_ranged_type][self.item_ranged_l].offset[2] = ranged_y_l
@@ -887,7 +897,7 @@ function settings_menu.draw(self)
             local ranged_r2_l = mod.equipment[self.mesh_name][self.item_ranged_type][self.item_ranged_l].angle[2]
             local ranged_r3_l = mod.equipment[self.mesh_name][self.item_ranged_type][self.item_ranged_l].angle[3]
 
-            ranged_r1_l, ranged_r2_l, ranged_r3_l = Imgui.slider_float_3("Rotation: left", ranged_r1_l, ranged_r2_l, ranged_r3_l, -math.pi, math.pi)
+            ranged_r1_l, ranged_r2_l, ranged_r3_l = drag_rotation("Rotation: left", ranged_r1_l, ranged_r2_l, ranged_r3_l, -math.pi, math.pi)
         
             mod.equipment[self.mesh_name][self.item_ranged_type][self.item_ranged_l].angle[1] = ranged_r1_l
             mod.equipment[self.mesh_name][self.item_ranged_type][self.item_ranged_l].angle[2] = ranged_r2_l
@@ -954,7 +964,7 @@ function settings_menu.draw(self)
         local minigun_y = minigun_data.offset[2]
         local minigun_z = minigun_data.offset[3]
 
-        minigun_x, minigun_y, minigun_z = Imgui.slider_float_3("Minigun position", minigun_x, minigun_y, minigun_z, -0.5, 0.5)
+        minigun_x, minigun_y, minigun_z = drag_position("Minigun position", minigun_x, minigun_y, minigun_z, -0.5, 0.5)
 
         minigun_data.offset[1] = minigun_x
         minigun_data.offset[2] = minigun_y
@@ -970,7 +980,7 @@ function settings_menu.draw(self)
         local minigun_angle_y = minigun_data.angle[2]
         local minigun_angle_z = minigun_data.angle[3]
 
-        minigun_angle_x, minigun_angle_y, minigun_angle_z = Imgui.slider_float_3("Minigun rotation", minigun_angle_x, minigun_angle_y, minigun_angle_z, -math.pi, math.pi)
+        minigun_angle_x, minigun_angle_y, minigun_angle_z = drag_rotation("Minigun rotation", minigun_angle_x, minigun_angle_y, minigun_angle_z, -math.pi, math.pi)
 
         minigun_data.angle[1] = minigun_angle_x
         minigun_data.angle[2] = minigun_angle_y
@@ -1021,7 +1031,7 @@ function settings_menu.draw(self)
         local trinket_y = mod.trinkets[self.mesh_name].offset[2]
         local trinket_z = mod.trinkets[self.mesh_name].offset[3]
 
-        trinket_x, trinket_y, trinket_z = Imgui.slider_float_3("Position: Trinket "..self.item_trinket, trinket_x, trinket_y, trinket_z, -0.2, 0.2)
+        trinket_x, trinket_y, trinket_z = drag_position("Position: Trinket "..self.item_trinket, trinket_x, trinket_y, trinket_z, -0.2, 0.2)
         
         mod.trinkets[self.mesh_name].offset[1] = trinket_x
         mod.trinkets[self.mesh_name].offset[2] = trinket_y
@@ -1039,7 +1049,7 @@ function settings_menu.draw(self)
         local trinket_r2 = mod.trinkets[self.mesh_name].angle[2]
         local trinket_r3 = mod.trinkets[self.mesh_name].angle[3]
 
-        trinket_r1, trinket_r2, trinket_r3 = Imgui.slider_float_3("Rotation: Trinket "..self.item_trinket, trinket_r1, trinket_r2, trinket_r3, -math.pi, math.pi)
+        trinket_r1, trinket_r2, trinket_r3 = drag_rotation("Rotation: Trinket "..self.item_trinket, trinket_r1, trinket_r2, trinket_r3, -math.pi, math.pi)
 
         mod.trinkets[self.mesh_name].angle[1] = trinket_r1
         mod.trinkets[self.mesh_name].angle[2] = trinket_r2
@@ -1086,7 +1096,7 @@ function settings_menu.draw(self)
             local health_y_l = mod.equipment[self.mesh_name][self.item_health][self.item_health_l].offset[2]
             local health_z_l = mod.equipment[self.mesh_name][self.item_health][self.item_health_l].offset[3]
 
-            health_x_l, health_y_l, health_z_l = Imgui.slider_float_3("Position left:", health_x_l, health_y_l, health_z_l, -0.5, 0.5)
+            health_x_l, health_y_l, health_z_l = drag_position("Position left:", health_x_l, health_y_l, health_z_l, -0.5, 0.5)
             
             mod.equipment[self.mesh_name][self.item_health][self.item_health_l].offset[1] = health_x_l
             mod.equipment[self.mesh_name][self.item_health][self.item_health_l].offset[2] = health_y_l
@@ -1104,7 +1114,7 @@ function settings_menu.draw(self)
             local health_r2_l = mod.equipment[self.mesh_name][self.item_health][self.item_health_l].angle[2]
             local health_r3_l = mod.equipment[self.mesh_name][self.item_health][self.item_health_l].angle[3]
 
-            health_r1_l, health_r2_l, health_r3_l = Imgui.slider_float_3("Rotation left:", health_r1_l, health_r2_l, health_r3_l, -math.pi, math.pi)
+            health_r1_l, health_r2_l, health_r3_l = drag_rotation("Rotation left:", health_r1_l, health_r2_l, health_r3_l, -math.pi, math.pi)
         
             mod.equipment[self.mesh_name][self.item_health][self.item_health_l].angle[1] = health_r1_l
             mod.equipment[self.mesh_name][self.item_health][self.item_health_l].angle[2] = health_r2_l
@@ -1166,7 +1176,7 @@ function settings_menu.draw(self)
             local health_y_r = mod.equipment[self.mesh_name][self.item_health][self.item_health_r].offset[2]
             local health_z_r = mod.equipment[self.mesh_name][self.item_health][self.item_health_r].offset[3]
 
-            health_x_r, health_y_r, health_z_r = Imgui.slider_float_3("Position right:", health_x_r, health_y_r, health_z_r, -0.5, 0.5)
+            health_x_r, health_y_r, health_z_r = drag_position("Position right:", health_x_r, health_y_r, health_z_r, -0.5, 0.5)
             
             mod.equipment[self.mesh_name][self.item_health][self.item_health_r].offset[1] = health_x_r
             mod.equipment[self.mesh_name][self.item_health][self.item_health_r].offset[2] = health_y_r
@@ -1184,7 +1194,7 @@ function settings_menu.draw(self)
             local health_r2_r = mod.equipment[self.mesh_name][self.item_health][self.item_health_r].angle[2]
             local health_r3_r = mod.equipment[self.mesh_name][self.item_health][self.item_health_r].angle[3]
 
-            health_r1_r, health_r2_r, health_r3_r = Imgui.slider_float_3("Rotation right:", health_r1_r, health_r2_r, health_r3_r, -math.pi, math.pi)
+            health_r1_r, health_r2_r, health_r3_r = drag_rotation("Rotation right:", health_r1_r, health_r2_r, health_r3_r, -math.pi, math.pi)
         
             mod.equipment[self.mesh_name][self.item_health][self.item_health_r].angle[1] = health_r1_r
             mod.equipment[self.mesh_name][self.item_health][self.item_health_r].angle[2] = health_r2_r
@@ -1243,7 +1253,7 @@ function settings_menu.draw(self)
         draw_item_visibility(self, "Visible##potion", item_data, hand)
 
         local offset = placement.offset
-        offset[1], offset[2], offset[3] = Imgui.slider_float_3(
+        offset[1], offset[2], offset[3] = drag_position(
             "Position Potion", offset[1], offset[2], offset[3], -0.5, 0.5
         )
         if Imgui.is_item_active() then
@@ -1253,7 +1263,7 @@ function settings_menu.draw(self)
         Imgui.spacing()
 
         local angle = placement.angle
-        angle[1], angle[2], angle[3] = Imgui.slider_float_3(
+        angle[1], angle[2], angle[3] = drag_rotation(
             "Rotation Potion", angle[1], angle[2], angle[3], -math.pi, math.pi
         )
         if Imgui.is_item_active() then
@@ -1290,7 +1300,7 @@ function settings_menu.draw(self)
         draw_item_visibility(self, "Visible##grenade", mod.equipment[self.mesh_name][self.item_grenade], "right")
 
         local offset = placement.offset
-        offset[1], offset[2], offset[3] = Imgui.slider_float_3(
+        offset[1], offset[2], offset[3] = drag_position(
             "Position right:", offset[1], offset[2], offset[3], -0.5, 0.5
         )
         if Imgui.is_item_active() then
@@ -1300,7 +1310,7 @@ function settings_menu.draw(self)
         Imgui.spacing()
 
         local angle = placement.angle
-        angle[1], angle[2], angle[3] = Imgui.slider_float_3(
+        angle[1], angle[2], angle[3] = drag_rotation(
             "Rotation right:", angle[1], angle[2], angle[3], -math.pi, math.pi
         )
         if Imgui.is_item_active() then
