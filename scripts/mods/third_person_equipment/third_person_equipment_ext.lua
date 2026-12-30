@@ -7,11 +7,13 @@ local mod = get_mod("third_person_equipment")
 	Authors: grasmann, kunigundeh, dalo_kraff
 --]]
 
-
+-- slots excluded for equipment-spawning
 local excluded_slots = {
 	slot_packmaster_claw = true,
 	slot_career_skill_weapon = true,
 }
+
+-- excluded slots when pickup items are disabled in mod-menu
 
 local excluded_slots_choice = {
 	slot_packmaster_claw = true,
@@ -20,6 +22,8 @@ local excluded_slots_choice = {
 	slot_potion = true,
 	slot_grenade = true,
 }
+
+-- indiscriminate career-weapon returning engi-minigun for later (needs system-rework to respect all career-weapons and offer choice per career)
 
 local function is_engineer_minigun_slot(slot_name, slot_data)
 	if slot_name ~= "slot_career_skill_weapon" then
@@ -34,6 +38,10 @@ local function is_engineer_minigun_slot(slot_name, slot_data)
 end
 
 mod.is_engineer_minigun_slot = is_engineer_minigun_slot
+
+--	collect equipment-item-identifier
+--	make all frag-grenades and al fire-grenades use the same placement respectively
+--  make all deus potions use same placement
 
 local function get_placement_key(item_type, item_name)
 	if item_name == "grenade_engineer"  or item_name == "grenade_frag_02" then
@@ -62,10 +70,14 @@ end
 
 mod.get_placement_key = get_placement_key
 
+-- collect unit to spawn
+
 local function unit_item(unit)
 	local mesh = mod.equipment[Unit.get_data(unit, "third_person_equipment_mesh_name")]
 	return mesh and mesh[Unit.get_data(unit, "third_person_equipment_placement_key")]
 end
+
+-- read visibility for item-unit (l/r)
 
 function mod.item_visible(item, hand)
 	if not item then return true end
@@ -76,8 +88,10 @@ function mod.item_visible(item, hand)
 	return item.visible ~= false
 end
 
---used to check for units that are excluded and replace them with hopefully visibel ones
---for example throwing axes' right_hand_unit vs ammo_unit
+-- used to check for units that are excluded and replace them with hopefully visibel ones
+-- for example throwing axes' right_hand_unit vs ammo_unit
+
+
 local excluded_units = {
 	["units/weapons/player/wpn_invisible_weapon"] = true,
 }
@@ -91,6 +105,8 @@ local check_for_excluded_units = function(weapon_skin_data, unit_name)
 
 	return new_unit_name
 end
+
+-- quaternion helper
 
 local function radians_to_quaternion(theta, ro, phi)
     local c1 =  math.cos(theta/2)
@@ -107,7 +123,7 @@ local function radians_to_quaternion(theta, ro, phi)
     return rot
 end
 
-ThirdPersonEquipmentExtension = class(ThirdPersonEquipmentExtension)
+-- special states from source code, not all needed
 
 local special_states = {
 	catapulted = true, dead = true, grabbed_by_chaos_spawn = true, grabbed_by_corruptor = true,
@@ -117,11 +133,16 @@ local special_states = {
 	overpowered = true, pounced_down = true, waiting_for_assisted_respawn = true,
 }
 
+-- special states that are synchronized for remote players as per source code
+
 local function remote_special_state(status)
 	return status:is_disabled() or status:get_is_on_ladder() or status:is_catapulted()
 		or status:is_overcharge_exploding() or status:is_dropping_from_hook()
 		or status.pack_master_status == "pack_master_unhooked" or status.in_hanging_cage or false
 end
+
+
+ThirdPersonEquipmentExtension = class(ThirdPersonEquipmentExtension)
 
 ThirdPersonEquipmentExtension.init = function(self, inventory_extension, data)
 	self.show_pickups = mod:get("setting_show_pickups")
@@ -271,6 +292,29 @@ local function set_shield_clearance(self, active)
 	end
 end
 
+local function resolve_gk_clearance(self, primary, secondary, shield)
+	-- The shared shield visibility key has already selected at most one unit.
+	if self.shield_unit ~= shield then
+		if self.shield_unit and Unit.alive(self.shield_unit) then
+			set_shield_clearance(self, false)
+		end
+		self.shield_unit, self.shield_clearance_available = shield, false
+	end
+	if shield then
+		set_shield_clearance(self, primary ~= nil or secondary ~= nil)
+	end
+
+	local previous = self.gk_secondary
+	local target = primary and secondary or nil
+	if previous ~= target then
+		self.gk_secondary = target
+		if previous and self.weapons[previous] and Unit.alive(previous) then
+			self:update_unit_placement(previous)
+		end
+		if target then self:update_unit_placement(target) end
+	end
+end
+
 ThirdPersonEquipmentExtension.set_weapon_visibility = function(self, unit, item_type, slot, visible_item_types, force_visible)
 	local visible = force_visible or (slot ~= self.active_slot and self.show)
 	if slot == "slot_career_skill_weapon" and mod:get("setting_show_crankgun") == false then
@@ -287,7 +331,11 @@ ThirdPersonEquipmentExtension.set_weapon_visibility = function(self, unit, item_
 end
 
 ThirdPersonEquipmentExtension.set_equipment_visibility = function(self)
-	if not mod:is_career_enabled(self:career_name()) then
+	local career = self:career_name()
+	local grail = career == "es_questingknight"
+	self.gk_gameplay = grail
+	if not mod:is_career_enabled(career) then
+		if grail then resolve_gk_clearance(self, nil, nil, nil) end
 		if self.shield_unit then set_shield_clearance(self, false) end
 		for unit in pairs(self.weapons) do
 			if Unit.alive(unit) then
@@ -298,6 +346,7 @@ ThirdPersonEquipmentExtension.set_equipment_visibility = function(self)
 		return
 	end
 
+	local primary, secondary, shield
 	local shield_visible, ranged_visible = false, false
 	local visible_item_types = {}
 	local force_visible = self:is_special_state()
@@ -306,8 +355,19 @@ ThirdPersonEquipmentExtension.set_equipment_visibility = function(self)
 		local item = unit_item(unit)
 		if mod.item_visible(item, Unit.get_data(unit, "third_person_equipment_hand")) then
 			local item_type = Unit.get_data(unit, "third_person_equipment_type")
-			if self:set_weapon_visibility(unit, item_type, slot, visible_item_types, force_visible) then
-				if unit == self.shield_unit then
+			local weapon_slot = grail and (slot == "slot_melee" or slot == "slot_ranged")
+			local visibility_key = item_type
+			if weapon_slot and item_type and item_type ~= "shield" then
+				visibility_key = slot .. ":" .. item_type
+			end
+			if self:set_weapon_visibility(unit, visibility_key, slot, visible_item_types, force_visible) then
+				if weapon_slot then
+					if item_type == "shield" then
+						shield = unit
+					elseif item and item.gk_back_mounted == true then
+						if slot == "slot_melee" then primary = unit else secondary = unit end
+					end
+				elseif not grail and unit == self.shield_unit then
 					shield_visible = true
 				elseif slot == "slot_ranged" and (not item or item.back_mounted ~= false) then
 					ranged_visible = true
@@ -318,7 +378,9 @@ ThirdPersonEquipmentExtension.set_equipment_visibility = function(self)
 		end
 	end
 
-	if self.shield_unit then
+	if grail then
+		resolve_gk_clearance(self, primary, secondary, shield)
+	elseif self.shield_unit then
 		set_shield_clearance(self, shield_visible and ranged_visible)
 	end
 	self:set_trinket_visibility(self.attached_trophies["trinket"], self.show or force_visible)
@@ -521,9 +583,23 @@ ThirdPersonEquipmentExtension.update_unit_placement = function(self, unit, chang
 
 	if attachment_offset and attachment_angle then
 		local extra = unit == self.shield_unit and self.shield_clearance_available and placement_data.shield_offset
-		set_placement_position(unit, attachment_offset, extra)
-
 		local rot = radians_to_quaternion(attachment_angle[1], attachment_angle[2], attachment_angle[3])
+		if unit == self.gk_secondary then
+			-- Compose from the saved transform in attachment space. Never accumulate offsets.
+			local config = mod.get_gk_clearance(Unit.get_data(unit, "third_person_equipment_mesh_name"))
+			local pos, angles = config.position_mm, config.rotation_deg
+			local delta = Vector3(pos[1] / 1000, pos[2] / 1000, pos[3] / 1000)
+			local base = Vector3(attachment_offset[1], attachment_offset[2], attachment_offset[3])
+			Unit.set_local_position(unit, 0, base + delta)
+			-- Apply X, then Y, then Z about the attachment axes.
+			local x = Quaternion.axis_angle(Vector3(1, 0, 0), math.rad(angles[1]))
+			local y = Quaternion.axis_angle(Vector3(0, 1, 0), math.rad(angles[2]))
+			local z = Quaternion.axis_angle(Vector3(0, 0, 1), math.rad(angles[3]))
+			local turn = Quaternion.multiply(z, Quaternion.multiply(y, x))
+			rot = Quaternion.multiply(turn, rot)
+		else
+			set_placement_position(unit, attachment_offset, extra)
+		end
 		Unit.set_local_rotation(unit, 0, rot)
 
 		local scaling_data = placement_data.scale or item_attach_data.scale or item_name
@@ -661,7 +737,7 @@ ThirdPersonEquipmentExtension.add_item_to_slot = function(self, slot_name, item_
 		local left_attach_tisch = left_link.third_person.unwielded
 		local left_unit = self:spawn(slot_name, left_hand_unit_name .. "_3p", left_attach_tisch, "left", item_type, item_name, skin_name)
 		self:apply_skin_material_settings(left_unit, material_settings)
-		if slot_name == "slot_melee" and shield_types[item_type] then
+		if slot_name == "slot_melee" and shield_types[item_type] and self:career_name() ~= "es_questingknight" then
 			self.shield_unit, self.shield_clearance_available = left_unit, false
 		end
 	end
@@ -806,6 +882,7 @@ ThirdPersonEquipmentExtension.remove_all = function(self)
 end
 
 ThirdPersonEquipmentExtension.remove_weapons = function(self)
+	self.gk_secondary = nil
 	self.shield_unit, self.shield_clearance_available = nil, nil
 	local equiped_weapons = self.weapons
 	for unit, slot_name in pairs(equiped_weapons) do
@@ -817,7 +894,12 @@ ThirdPersonEquipmentExtension.remove_weapons = function(self)
 end
 
 ThirdPersonEquipmentExtension.clear_slot = function(self, slot)
-	if slot == "slot_melee" then
+	local grail = self.gk_gameplay and (slot == "slot_melee" or slot == "slot_ranged")
+	if grail then
+		if self.shield_unit and self.weapons[self.shield_unit] == slot then
+			self.shield_unit, self.shield_clearance_available = nil, nil
+		end
+	elseif slot == "slot_melee" then
 		self.shield_unit, self.shield_clearance_available = nil, nil
 	elseif slot == "slot_ranged" and self.shield_unit then
 		set_shield_clearance(self, false)
@@ -831,6 +913,7 @@ ThirdPersonEquipmentExtension.clear_slot = function(self, slot)
 			end
 		end
 	end
+	if grail and Unit.alive(self.unit) then self:set_equipment_visibility() end
 end
 
 ThirdPersonEquipmentExtension.career_name = function(self)

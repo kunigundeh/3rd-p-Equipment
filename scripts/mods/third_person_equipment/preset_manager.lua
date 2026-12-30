@@ -16,6 +16,67 @@ local defaults = {
     trinkets = table.clone(mod.trinkets, true)
 }
 
+-- A definition may itself predate clearance. Never clone a missing field.
+local fallback = { position_mm = {41, -44, 0}, rotation_deg = {-11, -3, 0} }
+
+local function ensure_clearance(mesh, source)
+    local changed = false
+    if type(mesh.gk_clearance) ~= "table" then
+        mesh.gk_clearance = {}
+        changed = true
+    end
+    for key, initial in pairs(fallback) do
+        local values = mesh.gk_clearance[key]
+        local defined = type(source) == "table" and source[key]
+        if type(values) ~= "table" then
+            values = {}
+            mesh.gk_clearance[key] = values
+            changed = true
+        end
+        for axis = 1, 3 do
+            if type(values[axis]) ~= "number" then
+                local value = type(defined) == "table" and defined[axis]
+                values[axis] = type(value) == "number" and value or initial[axis]
+                changed = true
+            end
+        end
+    end
+    return changed
+end
+
+-- Identify shipped Grail Knight meshes even if a definition lost its field.
+local grail_meshes = {}
+for name, mesh in pairs(defaults.equipment) do
+    if mesh.gk_clearance or name:match("^units/beings/player/empire_soldier_breton[^/]*/third_person_base/") then
+        ensure_clearance(mesh)
+        grail_meshes[name] = mesh
+    end
+end
+
+local function ensure_preset_clearance(equipment)
+    local changed = false
+    for name, default in pairs(grail_meshes) do
+        if not equipment[name] then
+            equipment[name] = table.clone(default, true)
+            changed = true
+        elseif ensure_clearance(equipment[name], default.gk_clearance) then
+            changed = true
+        end
+    end
+    return changed
+end
+
+function mod.get_gk_clearance(mesh_name)
+    local mesh = mod.equipment[mesh_name]
+    local default = grail_meshes[mesh_name]
+    if not mesh then
+        mesh = default and table.clone(default, true) or {}
+        mod.equipment[mesh_name] = mesh
+    end
+    ensure_clearance(mesh, default and default.gk_clearance)
+    return mesh.gk_clearance
+end
+
 -- Persistent placement data
 
 local saved_data = {
@@ -66,6 +127,7 @@ local function normalize_name(name)
 end
 
 local function capture_config()
+    ensure_preset_clearance(mod.equipment)
     return {
         equipment = table.clone(mod.equipment, true),
         trinkets = table.clone(mod.trinkets, true)
@@ -115,6 +177,8 @@ local function apply_preset(name)
         return false
     end
 
+    -- Upgrade only the selected preset, before copying it into the editor.
+    local upgraded = ensure_preset_clearance(config.equipment)
     mod.equipment = table.clone(config.equipment, true)
     mod.trinkets = table.clone(config.trinkets, true)
 
@@ -135,7 +199,7 @@ local function apply_preset(name)
     end
     mod:refresh_preview_visibility()
 
-    return true
+    return true, upgraded
 end
 
 -- Save collection
@@ -176,6 +240,7 @@ end
 mod.cb_load_presets_done = function(_, result)
 
     local should_apply = apply_on_load
+    local upgraded, skipped = false, false
 
     loading = false
     apply_on_load = false
@@ -195,6 +260,8 @@ mod.cb_load_presets_done = function(_, result)
                     and is_valid_config(config)
                 then
                     valid_presets[name] = config
+                else
+                    skipped = true
                 end
 
             end
@@ -230,7 +297,8 @@ mod.cb_load_presets_done = function(_, result)
             saved_data.active_preset = DEFAULT_NAME
         end
 
-        apply_preset(saved_data.active_preset)
+        local _, migrated = apply_preset(saved_data.active_preset)
+        upgraded = migrated
 
     end
 
@@ -244,6 +312,12 @@ mod.cb_load_presets_done = function(_, result)
 
     initialized = true
     status = ""
+
+    -- Manual Load already saves the selection. Persist a startup upgrade once,
+    -- but never rewrite a collection automatically after a partial/failed read.
+    if upgraded and not skipped and result and not result.error and saved_data.active_preset ~= DEFAULT_NAME then
+        save_presets()
+    end
 end
 
 -- Request collection loading

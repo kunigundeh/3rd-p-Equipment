@@ -3,8 +3,7 @@ local mod = get_mod("third_person_equipment")
 
 --[[
 	Third Person Equipment Redux
-		- Shows equipped items on characters
-		- Works with player and bots
+		- Shows equipped items on characters including trinkets
 
 	Authors: grasmann, kunigundeh, dalo_kraff
 --]]
@@ -40,7 +39,7 @@ function mod:set_career_visibility(name, enabled)
     self:refresh_preview_visibility(name)
 end
 
---tables used as queues for the mod to use to bypass funky exectuion order of 
+--tables used as queues for the mod to use to bypass funky execution order of 
 --various inventory extensions on clients/host/bots
 
 mod.tpe_unit_init_queue = {}
@@ -116,17 +115,17 @@ function mod.update()
 	end
 end
 
---[[
-	Delete all spawned units
---]]
+
+--	Delete all spawned units
+
 mod.delete_all_units = function(self)
 	for _, extension in pairs(self.extensions) do
 		extension:remove_all()
 	end
 end
---[[
-    Hook all player inventories
---]]
+
+--	Hook all player inventories
+
 mod.hook_all_inventories = function(self)
     if Managers and Managers.state and Managers.state.network then
         local players = Managers.player:players()
@@ -135,9 +134,9 @@ mod.hook_all_inventories = function(self)
         end
     end
 end
---[[
-    Reload extensions
---]]
+
+--	Reload extensions
+
 mod.reload_extensions = function(self, profile)
     local show_pickups = self:get("setting_show_pickups")
     for _, extension in pairs(self.extensions) do
@@ -148,35 +147,8 @@ mod.reload_extensions = function(self, profile)
     end
 end
 
--- ##### ██╗  ██╗ ██████╗  ██████╗ ██╗  ██╗███████╗ ###################################################################
--- ##### ██║  ██║██╔═══██╗██╔═══██╗██║ ██╔╝██╔════╝ ###################################################################
--- ##### ███████║██║   ██║██║   ██║█████╔╝ ███████╗ ###################################################################
--- ##### ██╔══██║██║   ██║██║   ██║██╔═██╗ ╚════██║ ###################################################################
--- ##### ██║  ██║╚██████╔╝╚██████╔╝██║  ██╗███████║ ###################################################################
--- ##### ╚═╝  ╚═╝ ╚═════╝  ╚═════╝ ╚═╝  ╚═╝╚══════╝ ###################################################################
---[[
-    Hook inventory extensions on init
---]]
--- local init_inventory_extension = function(self, extension_init_context, unit, extension_init_data)
+--	Mod Setting changed
 
--- 	mod:dump(extension_init_context, "extension_init_context", 1)
--- 	mod:dump(extension_init_data, "extension_init_data", 1)
-
--- 	self.tpe_extension = ThirdPersonEquipmentExtension:new(self, extension_init_data)
--- end
--- mod:hook_safe(SimpleInventoryExtension, "init", init_inventory_extension)
--- mod:hook_safe(SimpleHuskInventoryExtension, "init", init_inventory_extension)
-
--- ##### ███████╗██╗   ██╗███████╗███╗   ██╗████████╗███████╗ #########################################################
--- ##### ██╔════╝██║   ██║██╔════╝████╗  ██║╚══██╔══╝██╔════╝ #########################################################
--- ##### █████╗  ██║   ██║█████╗  ██╔██╗ ██║   ██║   ███████╗ #########################################################
--- ##### ██╔══╝  ╚██╗ ██╔╝██╔══╝  ██║╚██╗██║   ██║   ╚════██║ #########################################################
--- ##### ███████╗ ╚████╔╝ ███████╗██║ ╚████║   ██║   ███████║ #########################################################
--- ##### ╚══════╝  ╚═══╝  ╚══════╝╚═╝  ╚═══╝   ╚═╝   ╚══════╝ #########################################################
-
---[[
-	Mod Setting changed
---]]
 mod.on_setting_changed = function(setting_name)
 
 	if setting_name == "setting_show_crankgun" then
@@ -193,9 +165,9 @@ mod.on_setting_changed = function(setting_name)
 	end
 end
 	
---[[
-	Mod Suspended
---]]
+
+--	on Mod disabled
+
 mod.on_disabled = function(initial_call)
     if mod.settings_menu._is_open then mod.settings_menu:close() end
 	if Managers and Managers.state and Managers.state.network then
@@ -207,20 +179,7 @@ mod.on_disabled = function(initial_call)
     end
 end
 
---[[
-	Mod Unsuspended
---]]
-local add_equipment = function(self, slot_name, item_data)
-	if self.tpe_extension and self.tpe_extension.initialized then
-		if table.contains(self.tpe_extension.slots, slot_name) then
-			local slot_data = self:equipment().slots[slot_name]
-            self.tpe_extension:add(slot_name, slot_data)
-		end
-		self.tpe_extension:add_trinket(self.tpe_extension.unit)
-	else
-		-- mod:echo("add_equipment not executed")
-	end
-end
+--	on Mod enabled
 
 mod.on_enabled = function(initial_call)
 	if Managers and Managers.state and Managers.state.network then
@@ -235,15 +194,29 @@ mod.on_enabled = function(initial_call)
 	-- mod:echo("hooking inv after enable")
 end
 
---[[
-	On unload
---]]
+-- add all equipment
+
+local add_equipment = function(self, slot_name, item_data)
+	if self.tpe_extension and self.tpe_extension.initialized then
+		if table.contains(self.tpe_extension.slots, slot_name) then
+			local slot_data = self:equipment().slots[slot_name]
+            self.tpe_extension:add(slot_name, slot_data)
+		end
+		self.tpe_extension:add_trinket(self.tpe_extension.unit)
+	else
+		-- mod:echo("add_equipment not executed")
+	end
+end
+
+--	unload
+
 mod.on_unload = function(exit_game)
     if mod.settings_menu._is_open then mod.settings_menu:close() end
 	mod:delete_all_units()
 end
 
---load preset-collection
+--	load preset-collection
+
 mod.on_game_state_changed = function(status, state)
 
     if status == "exit" and state == "StateIngame" and mod.settings_menu._is_open then
@@ -254,6 +227,8 @@ mod.on_game_state_changed = function(status, state)
 
     end
 end
+
+--	deus potion names for listings
 
 local deus_potion_names = {
 	"liquid_bravado_potion",
@@ -266,6 +241,8 @@ local deus_potion_names = {
 	"poison_proof_potion",
 }
 
+-- euip deus potion to inv for placement adjusting
+
 mod.deus_potion_names = deus_potion_names
 
 local function equip_deus_potion(pickup_name)
@@ -273,7 +250,7 @@ local function equip_deus_potion(pickup_name)
 	local pickup = deus_potions and deus_potions[pickup_name]
 
 	if not pickup then
-		-- mod:echo("Unknown Deus potion: " .. pickup_name)
+		mod:echo("Unknown Deus potion: " .. pickup_name)
 		return
 	end
 
@@ -291,7 +268,7 @@ local function equip_deus_potion(pickup_name)
 	for _, asset in ipairs({unit_name, unit_name .. "_3p"}) do
 		if not Application.can_get("unit", asset) then
 			if not Application.can_get("package", asset) then
-				-- mod:echo("Potion asset unavailable: " .. asset)
+				mod:echo("Potion asset unavailable: " .. asset)
 				return
 			end
 			Managers.package:load(asset, package_reference, nil, false)
@@ -303,7 +280,6 @@ local function equip_deus_potion(pickup_name)
 		end
 	end
 
--- test deus potion spwan
 
 	local slot = "slot_potion"
 	if inventory:get_wielded_slot_name() == slot then
@@ -313,8 +289,12 @@ local function equip_deus_potion(pickup_name)
 	inventory:destroy_slot(slot)
 	inventory:add_equipment(slot, item_data)
 
-	-- mod:echo("Equipped: " .. pickup.item_name)
+	mod:echo("Equipped: " .. pickup.item_name)
 end
+
+-- equip deus potion command
+
+--[[
 
 mod.equip_deus_potion = equip_deus_potion
 
@@ -328,6 +308,9 @@ for _, pickup_name in ipairs(deus_potion_names) do
 		equip_deus_potion(command_pickup_name)
 	end)
 end
+
+]]--
+
 --imgui debug
 --[[
 	Print all Imgui functions to console]]

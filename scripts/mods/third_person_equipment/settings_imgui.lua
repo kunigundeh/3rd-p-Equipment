@@ -520,9 +520,46 @@ local function draw_back_mounted(self, item)
     end
 end
 
+local function draw_gk_mount(self, item)
+    if not item then return end
+    local mounted = item.gk_back_mounted == true
+    local checked = Imgui.checkbox("Carried on back", mounted)
+    if checked ~= mounted then
+        item.gk_back_mounted = checked
+        refresh_equipment_visibility(self)
+    end
+end
+
+local function draw_gk_vector(label, values, limit)
+    local x, y, z = Imgui.drag_float_3(label, values[1], values[2], values[3])
+    x = math.clamp(x, -limit, limit)
+    y = math.clamp(y, -limit, limit)
+    z = math.clamp(z, -limit, limit)
+    if x == values[1] and y == values[2] and z == values[3] then return false end
+    values[1], values[2], values[3] = x, y, z
+    return true
+end
+
+local function draw_gk_clearance(mesh_name)
+    if not Imgui.tree_node("Grail Knight - Weapon 2 clearance", false) then return end
+    Imgui.text("Applies when both back-mounted weapons are visible in gameplay.")
+    local config = mod.get_gk_clearance(mesh_name)
+    local moved = draw_gk_vector("Position XYZ (mm)", config.position_mm, 300)
+    local rotated = draw_gk_vector("Rotation XYZ (deg)", config.rotation_deg, 180)
+    if moved or rotated then
+        for unit, extension in pairs(mod.extensions) do
+            local target = extension.gk_secondary
+            if target and Unit.alive(unit) and Unit.alive(target) and extension:get_player_mesh() == mesh_name then
+                extension:update_unit_placement(target)
+            end
+        end
+    end
+    Imgui.tree_pop()
+end
+
 local directions = { "+X", "-X", "+Y", "-Y", "+Z", "-Z" }
 
-local function draw_shield_clearance(self, placement)
+local function draw_shield_clearance(self, placement, grail_slot)
     local extension = mod.extensions[self.player_unit]
     local offset = placement.shield_offset or placement.disabled_shield_offset
     local axis, distance = 1, -0.06
@@ -533,10 +570,14 @@ local function draw_shield_clearance(self, placement)
     local direction = axis * 2 - (distance < 0 and 0 or 1)
     local mm = math.floor(math.abs(distance) * 1000 + 0.5)
     local available = extension and extension.shield_clearance_available
+    if grail_slot and available then
+        available = extension.weapons[extension.shield_unit] == grail_slot
+    end
 
     if not available then
         text_disabled(placement.shield_offset and "[x] Enable shield clearance" or "[ ] Enable shield clearance",
-            "Show both the shield and a back-mounted ranged weapon to edit clearance.")
+            grail_slot and "Show this shield and a back-mounted weapon to edit clearance."
+            or "Show both the shield and a back-mounted ranged weapon to edit clearance.")
     end
     local enabled = placement.shield_offset ~= nil
     if available then
@@ -611,8 +652,12 @@ function settings_menu.draw(self)
 
     Imgui.tree_push("Tree_Weapons")
 
+    local grail = self.career_name == "es_questingknight"
+    if grail then draw_gk_clearance(self.mesh_name) end
+
     -- Weapon 1 --done
     if Imgui.tree_node("Weapon 1: " .. self.item_melee_type, false) then 
+        if grail then draw_gk_mount(self, mod.equipment[self.mesh_name][self.item_melee_type]) end
         --right
         if self.item_melee_r ~= nil then
             draw_item_visibility(self, "Visible (right)##melee", mod.equipment[self.mesh_name][self.item_melee_type], "right")
@@ -699,8 +744,8 @@ function settings_menu.draw(self)
         if self.item_melee_l ~= nil then
             local melee = mod.equipment[self.mesh_name][self.item_melee_type]
             draw_item_visibility(self, "Visible (left)##melee", melee, "left")
-            if self.show_shield_controls and mod.shield_types[self.item_melee_type] then
-                draw_shield_clearance(self, melee.left)
+            if (grail or self.show_shield_controls) and mod.shield_types[self.item_melee_type] then
+                draw_shield_clearance(self, melee.left, grail and "slot_melee")
             end
            
             Imgui.text("Left:") 
@@ -787,7 +832,9 @@ function settings_menu.draw(self)
 
     -- Weapon 2 --done
     if Imgui.tree_node("Weapon 2: " .. self.item_ranged_type, false) then 
-        if self.show_shield_controls then
+        if grail then
+            draw_gk_mount(self, mod.equipment[self.mesh_name][self.item_ranged_type])
+        elseif self.show_shield_controls then
             draw_back_mounted(self, mod.equipment[self.mesh_name][self.item_ranged_type])
         end
         if self.item_ranged_r ~= nil then
@@ -872,6 +919,9 @@ function settings_menu.draw(self)
 
         if self.item_ranged_l ~= nil then
             draw_item_visibility(self, "Visible (left)##ranged", mod.equipment[self.mesh_name][self.item_ranged_type], "left")
+            if grail and mod.shield_types[self.item_ranged_type] then
+                draw_shield_clearance(self, mod.equipment[self.mesh_name][self.item_ranged_type].left, "slot_ranged")
+            end
             --left pos
             Imgui.text("Left:") 
 
